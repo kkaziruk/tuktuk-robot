@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tuk-tuk robot</title>
+<meta name="claude:search" content="A visual project website for an autonomous tuk-tuk (auto-rickshaw) robot. As you scroll, an illustrated tuk-tuk drives down an illustrated Mumbai-style street with shops, people, overhead wires and changing time of day, stopping at roadside milestones for each chapter of the build. The robot assembles itself from a bare chassis to the finished 3D-printed tuk-tuk; photos appear on a screen like the robot's own. Interactive engineering log.">
+<link rel="icon" href="data:,">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Noto+Sans+Devanagari:wght@700&family=Oswald:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+ --bg:#f4efe4;--ink:#1d1e24;--ink2:#3d3a35;--ink3:#7a746a;--hair:rgba(29,30,36,.18);--paper:#fbf8f0;
+ --gold:#c98a1e;--red:#c8312b;--pla:#1f3fd0;
+ --serif:"Newsreader",Georgia,"Times New Roman",serif;--disp:"Instrument Serif","Newsreader",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(9px,min(1.1111vw,1.7778vh),30px);scroll-snap-type:y mandatory;scrollbar-width:none;background:#cfd8de}
+html::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--ink);font-family:var(--serif);font-size:1.45rem;line-height:1.42;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#snap>i{display:block;height:100vh;height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
+h1,h2{margin:0;font-family:var(--disp);font-weight:400;letter-spacing:-.01em;line-height:.98}
+h1{font-size:10rem;line-height:.84;letter-spacing:-.025em}
+h2{font-size:3.4rem}
+p{margin:0}
+button{font:inherit;color:inherit}
+.m{font-family:var(--mono);font-size:.92rem;letter-spacing:.02em;color:var(--ink3);font-weight:400}
+
+/* ---------- the world ---------- */
+#scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:#9fc3df}
+#sky{position:absolute;inset:0}
+#sun{position:absolute;width:9rem;height:9rem;border-radius:50%;filter:blur(.3rem)}
+#birds{position:absolute;left:0;top:8%;width:100%;height:20%}
+#birds i{position:absolute;width:1.6rem;height:.6rem;border-top:.18rem solid #2a2522;border-radius:50% 50% 0 0;animation:fly linear infinite;opacity:.7}
+#birds i::after{content:"";position:absolute;left:.75rem;top:-.18rem;width:1.6rem;height:.6rem;border-top:.18rem solid #2a2522;border-radius:50% 50% 0 0}
+@keyframes fly{from{transform:translate(-10vw,0)}50%{transform:translate(50vw,-3vh)}to{transform:translate(110vw,1vh)}}
+.layer{position:absolute;left:0;top:0;height:100%;will-change:transform}
+.chunk{position:absolute;top:0;overflow:visible}
+#far{filter:saturate(.7)}#far .chunk{opacity:.85}
+#mid .chunk{opacity:.9}
+#haze1,#haze2{position:absolute;left:0;right:0;pointer-events:none}
+.sgn{font-family:"Oswald","Noto Sans Devanagari","Arial Narrow",Arial,sans-serif;font-weight:600;letter-spacing:.02em}
+.sgs{font-family:"Noto Sans Devanagari","Oswald",Arial,sans-serif;font-weight:700;letter-spacing:.04em}
+.msn{font-family:var(--disp)}
+.lit{opacity:calc(var(--night,0) * .95)}
+.glow{opacity:var(--night,0)}
+.stroll{animation:stroll linear infinite}
+@keyframes stroll{0%{transform:translateX(0);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translateX(var(--d));opacity:0}}
+.lgA,.lgB,.amA,.amB{animation:sw .9s ease-in-out infinite alternate;transform-box:view-box}
+.lgA,.lgB{transform-origin:0 -130px}.amA,.amB{transform-origin:0 -200px}
+.lgB,.amA{animation-direction:alternate-reverse}
+@keyframes sw{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.steam{animation:steam 2.4s ease-in-out infinite}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+#car{position:absolute;left:0;top:0;will-change:transform}
+#tuk{display:block;width:100%;height:auto}
+#tuk .L{opacity:0;transform:translateY(-70px);transition:opacity .45s ease,transform .6s cubic-bezier(.3,1.4,.5,1)}
+#tuk .L.on{opacity:1;transform:none}
+#tint{position:absolute;inset:0;mix-blend-mode:multiply;pointer-events:none}
+#rain{position:absolute;inset:-20% 0 0 0;opacity:0;background:repeating-linear-gradient(104deg,rgba(220,230,240,0) 0 1.1rem,rgba(220,230,240,.5) 1.1rem 1.18rem,rgba(220,230,240,0) 1.18rem 3.3rem);background-size:3.3rem 12rem;animation:rain .45s linear infinite}
+@keyframes rain{from{background-position:0 0}to{background-position:-2.6rem 12rem}}
+#vign{position:absolute;inset:0;background:radial-gradient(120% 90% at 60% 60%,transparent 55%,rgba(20,16,10,.28) 100%)}
+
+/* ---------- chrome ---------- */
+#bar{position:fixed;left:2.5rem;right:2.5rem;top:1.4rem;display:flex;justify-content:space-between;align-items:center;z-index:6;pointer-events:none}
+#bar b{font-family:var(--disp);font-weight:400;font-size:2rem;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35);letter-spacing:.01em}
+#count{pointer-events:auto;background:rgba(251,248,240,.92);border:1px solid var(--hair);border-radius:2rem;cursor:pointer;padding:.45rem 1rem;color:var(--ink2)}
+#prog{position:fixed;left:0;top:0;height:3px;background:#f2c230;width:0;z-index:7}
+#navb{position:fixed;right:2.5rem;bottom:1.8rem;z-index:6;display:flex;gap:.5rem}
+#navb button,.sc button{width:3rem;height:3rem;min-width:44px;min-height:44px;border:1px solid var(--ink);background:var(--paper);cursor:pointer;font-family:var(--mono);font-size:1.1rem;padding:0;border-radius:50%}
+#navb button:hover,.sc button:hover{background:var(--ink);color:var(--paper)}
+button:focus-visible{outline:2px solid #2a3bff;outline-offset:2px}
+#menu{position:fixed;right:2.5rem;top:4.6rem;z-index:8;background:var(--paper);border:1px solid var(--ink);padding:.6rem 0;display:none;max-height:80vh;overflow:auto;width:24rem;box-shadow:0 1.5rem 3rem rgba(0,0,0,.25)}
+#menu.on{display:block}
+#menu button{display:flex;gap:1rem;width:100%;text-align:left;border:0;background:none;padding:.45rem 1.2rem;cursor:pointer;font-size:1.2rem}
+#menu button span{font-family:var(--mono);color:var(--ink3);font-size:.9rem;width:4.6rem;flex:none;padding-top:.15rem}
+#menu button:hover{background:rgba(0,0,0,.06)}
+
+/* ---------- the story cards ---------- */
+#stops{position:fixed;inset:0;z-index:4;pointer-events:none}
+.stop{position:absolute;inset:0;opacity:0;visibility:hidden}
+.stop.on{visibility:visible}
+.stop>*{pointer-events:auto}
+.col{position:absolute;left:2.5rem;top:5.4rem;width:33rem;max-height:calc(100svh - 8rem);overflow:auto;scrollbar-width:thin;background:var(--paper);padding:2rem 2.2rem 2.1rem;box-shadow:0 2rem 4rem rgba(20,15,5,.28),0 0 0 1px rgba(0,0,0,.06);border-top:.45rem solid #f2c230}
+.col .m{display:block;margin-bottom:.8rem}
+.col h2+p,.col h2+.figs{margin-top:1.1rem}
+.col p{color:var(--ink2)}
+.col p+p{margin-top:.8rem}
+.note{font-size:1.1rem;line-height:1.45;color:var(--ink3)}
+.big{display:block;font-family:var(--disp);font-weight:400;letter-spacing:-.01em;line-height:.9;font-size:5rem;font-feature-settings:"lnum";color:var(--ink)}
+.figs{display:flex;gap:2.6rem;flex-wrap:wrap;margin-top:1.3rem}
+.figs .m{display:block;margin-top:.45rem;max-width:11rem}
+.title .col{top:auto;bottom:auto;top:7rem;width:38rem;padding:2.6rem 2.6rem 2.4rem}
+.title .lead{font-size:1.95rem;line-height:1.24;color:var(--ink);font-style:italic;margin-top:1.4rem}
+.title .by{margin-top:1.3rem;font-size:1.25rem;color:var(--ink2)}
+.hint{display:inline-flex;gap:.7rem;align-items:center;margin-top:1.8rem;font-family:var(--mono);font-size:1rem;color:var(--ink3)}
+.hint i{width:1.4rem;height:2.2rem;border:1.5px solid currentColor;border-radius:1rem;position:relative}
+.hint i::after{content:"";position:absolute;left:50%;top:.4rem;width:.25rem;height:.5rem;margin-left:-.125rem;background:currentColor;border-radius:1px;animation:wh 1.6s infinite}
+@keyframes wh{0%{transform:translateY(0);opacity:1}100%{transform:translateY(.7rem);opacity:0}}
+.rows{list-style:none;margin:1.3rem 0 0;padding:0;border-top:1px solid var(--ink)}
+.rows li{display:grid;grid-template-columns:4.6rem 1fr;gap:.2rem .5rem;padding:.55rem 0;border-bottom:1px solid var(--hair);font-size:1.2rem;line-height:1.35;color:var(--ink2)}
+.rows li b{font-family:var(--mono);font-weight:500;color:var(--ink);font-size:.98rem;padding-top:.15rem}
+.rows li strong{color:var(--ink);font-weight:600}
+.bars{margin-top:1.2rem;border-top:1px solid var(--ink)}
+.bars div{display:grid;grid-template-columns:12.6rem 1fr 4.4rem;gap:.8rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--hair);font-size:1.1rem}
+.bars u{display:block;height:.95rem;position:relative;text-decoration:none;border-bottom:1px solid var(--ink)}
+.bars u i{position:absolute;left:0;bottom:0;height:.75rem;background:var(--ink)}
+.bars div.r u i{background:var(--red)}.bars div.y u i{background:var(--gold)}
+.bars span:last-child{font-family:var(--mono);text-align:right}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:0 1.2rem;margin-top:1.3rem;border-top:1px solid var(--ink)}
+.three div{padding-top:.8rem;font-size:1.08rem;line-height:1.38;color:var(--ink2)}
+.three b{display:block;font-family:var(--disp);font-weight:400;font-size:1.7rem;color:var(--ink);margin-bottom:.3rem}
+.three .win b::after{content:" · demo";color:var(--gold);font-family:var(--serif);font-size:1.1rem;font-style:italic}
+.tag{font-family:var(--mono);font-size:.85rem;padding:.1rem .45rem;border:1px solid currentColor;margin-left:.4rem}
+table{border-collapse:collapse;width:100%;margin-top:1.2rem}
+th{font-family:var(--mono);font-size:.84rem;font-weight:400;color:var(--ink3);text-align:left;padding:0 .8rem .5rem 0;border-bottom:1px solid var(--ink)}
+td{padding:.5rem .8rem .5rem 0;border-bottom:1px solid var(--hair);font-size:1.18rem;color:var(--ink2)}
+td:first-child{color:var(--ink);font-weight:600}
+td.n,th.n{text-align:right;font-family:var(--mono);padding-right:0}
+.pend{display:inline-block;width:3rem;border-bottom:1.5px dashed var(--ink3);height:1rem}
+.fm{display:flex;gap:1.2rem;align-items:center;margin-top:1.4rem}
+.fm .dial{width:5.6rem;height:5.6rem;border-radius:50%;flex:none;background:#f08c2e;color:#1d1e24;display:grid;place-items:center;font-family:var(--disp);font-size:2rem;box-shadow:inset 0 0 0 .4rem #d8761d}
+.fm button{border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:.7rem 1.2rem;cursor:pointer;font-family:var(--mono);font-size:1rem;min-height:44px}
+.fm span{display:block;font-size:1rem;color:var(--ink3);margin-top:.35rem}
+
+/* ---------- the robot's screen ---------- */
+#scr{position:fixed;z-index:5;right:2.5rem;top:5.4rem;width:27rem;perspective:120rem;pointer-events:none}
+#scrin{transform-origin:50% 100%;transform:rotateY(-62deg) rotateX(8deg) scale(.86);opacity:0;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .35s;pointer-events:auto}
+#scr.on #scrin{transform:none;opacity:1}
+.bez{background:var(--pla);padding:1rem 1rem 1.2rem;border-radius:.5rem;box-shadow:0 2.2rem 3rem rgba(20,22,30,.35),inset 0 .2rem 0 rgba(255,255,255,.18),inset 0 -.35rem 0 rgba(0,0,0,.25);position:relative}
+.bez::before,.bez::after{content:"";position:absolute;top:.36rem;width:.42rem;height:.42rem;border-radius:50%;background:#9aa3b8}
+.bez::before{left:.4rem}.bez::after{right:.4rem}
+.glass{position:relative;aspect-ratio:16/10;background:#050608;overflow:hidden;border-radius:.15rem;cursor:zoom-in}
+.glass img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s}
+.glass img.on{opacity:1}
+.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 38%);pointer-events:none}
+.sc{display:flex;align-items:center;gap:.8rem;margin-top:.7rem;background:rgba(251,248,240,.94);padding:.5rem .6rem;border-radius:.3rem}
+.sc p{flex:1;font-size:1.1rem;line-height:1.3;color:var(--ink2);min-height:2.6rem}
+.sc button{width:2.6rem;height:2.6rem}
+.dots{display:flex;gap:.35rem;position:absolute;left:1rem;bottom:.42rem}
+.dots i{width:.42rem;height:.42rem;border-radius:50%;background:rgba(255,255,255,.35)}
+.dots i.on{background:#fff}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}
+dialog::backdrop{background:rgba(12,13,16,.92)}
+dialog img{display:block;max-width:94vw;max-height:84vh;margin:0 auto}
+dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-width:70ch;font-family:var(--serif)}
+#lbx{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#f3efe6;color:#111;font-size:22px;cursor:pointer}
+
+/* ---------- portrait / phone ---------- */
+@media (max-aspect-ratio:1/1){
+ html{font-size:clamp(10px,min(3.4vw,1.6vh),26px)}
+ body{font-size:1.25rem}
+ h1{font-size:6.4rem}h2{font-size:2.4rem}
+ #bar{left:1.2rem;right:1.2rem;top:.9rem}
+ #navb{right:1.2rem;bottom:1rem}#navb button{width:2.6rem;height:2.6rem}
+ #menu{right:1.2rem;top:3.4rem;width:auto;left:1.2rem}
+ .col,.title .col{left:1rem;right:1rem;top:3.8rem;width:auto;max-height:calc(46svh - 3.8rem);padding:1.2rem 1.3rem 1.3rem}
+ .col h2+p{margin-top:.7rem}
+ .big{font-size:3.2rem}.figs{gap:1.4rem}
+ .title .lead{font-size:1.4rem;margin-top:.8rem}.hint{margin-top:1rem}
+ .bars div{grid-template-columns:9.4rem 1fr 3.6rem;font-size:1rem}
+ .three{grid-template-columns:1fr}.three div{padding:.5rem 0;border-bottom:1px solid var(--hair)}
+ .rows li{font-size:1.08rem}
+ #scr{left:auto;right:1rem;top:calc(46svh + .6rem);width:13rem}
+ #scr .sc p{display:none}#scr .sc{margin-top:.3rem;justify-content:flex-end;background:none;padding:0}
+ .bez{padding:.5rem .5rem .65rem}
+}
+@media (prefers-reduced-motion:reduce){#scrin,.glass img,#tuk .L{transition:none}.hint i::after,.stroll,.lgA,.lgB,.amA,.amB,.steam,#birds i,#rain{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="gStain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2a15" stop-opacity=".16"/></linearGradient>
+ <linearGradient id="gRoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+ <radialGradient id="gLamp"><stop offset="0" stop-color="#fff4c2" stop-opacity=".95"/><stop offset=".25" stop-color="#ffd27a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+ <pattern id="pAsph" width="256" height="256" patternUnits="userSpaceOnUse"><image href="img/asph.jpg" width="256" height="256"/></pattern>
+ <pattern id="pPave" width="60" height="45" patternUnits="userSpaceOnUse" y="700"><rect width="60" height="45" fill="#b8ab9b"/><rect width="58" height="21" fill="#c7bbab"/><rect y="23" x="-29" width="58" height="21" fill="#c2b5a4"/><rect y="23" x="31" width="58" height="21" fill="#c2b5a4"/></pattern>
+ <pattern id="pStripe" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="20" height="40" fill="#f6f1e4"/><rect x="20" width="20" height="40" fill="#2f7d4b"/></pattern>
+</defs></svg>
+
+<div id="scene" aria-hidden="true">
+ <div id="sky"></div><div id="sun"></div><div id="birds"></div>
+ <div id="far" class="layer"></div>
+ <div id="haze1"></div>
+ <div id="mid" class="layer"></div>
+ <div id="haze2"></div>
+ <div id="street" class="layer"></div>
+ <div id="car"><svg id="tuk" viewBox="0 0 1000 640" overflow="visible" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Drawing of the tuk-tuk robot">
+<defs>
+ <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6b552"/><stop offset=".55" stop-color="#cf9a32"/><stop offset="1" stop-color="#a8761c"/></linearGradient>
+ <linearGradient id="gGoldS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8841f"/><stop offset=".5" stop-color="#e2b04c"/><stop offset="1" stop-color="#b8841f"/></linearGradient>
+ <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c2bb0"/><stop offset=".45" stop-color="#3346e6"/><stop offset="1" stop-color="#1a27a0"/></linearGradient>
+ <linearGradient id="gBlueV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4cec"/><stop offset="1" stop-color="#1b2899"/></linearGradient>
+ <linearGradient id="gPly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1dcb2"/><stop offset=".5" stop-color="#e6c992"/><stop offset="1" stop-color="#c9a66b"/></linearGradient>
+ <linearGradient id="gAlu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f2"/><stop offset=".5" stop-color="#b9bec4"/><stop offset="1" stop-color="#8b9198"/></linearGradient>
+ <radialGradient id="gRim" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#cfd4da"/><stop offset="1" stop-color="#7d848c"/></radialGradient>
+ <radialGradient id="gTyre" cx=".5" cy=".45" r=".55"><stop offset=".7" stop-color="#2a2b2f"/><stop offset="1" stop-color="#111214"/></radialGradient>
+ <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3140"/><stop offset=".5" stop-color="#0b0d12"/><stop offset="1" stop-color="#1a1e28"/></linearGradient>
+ <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ccf72"/><stop offset="1" stop-color="#1c9a4c"/></linearGradient>
+ <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8434a"/><stop offset="1" stop-color="#a71d26"/></linearGradient>
+ <pattern id="pRoof" width="14" height="40" patternUnits="userSpaceOnUse"><rect width="14" height="40" fill="url(#gGold)"/><rect x="0" width="5" height="40" fill="#f0c56a" opacity=".55"/><rect x="10" width="2" height="40" fill="#8f6414" opacity=".5"/></pattern>
+ <pattern id="pLouvre" width="10" height="11" patternUnits="userSpaceOnUse"><rect width="10" height="11" fill="url(#gGold)"/><rect y="3" width="10" height="4.5" fill="#6e4b0e"/><rect y="7" width="10" height="1.4" fill="#f2cf7c"/></pattern>
+ <pattern id="pGrain" width="120" height="16" patternUnits="userSpaceOnUse"><path d="M0 5 C30 3 60 8 120 5 M0 11 C40 13 80 9 120 12" stroke="#b9925a" stroke-width=".8" fill="none" opacity=".45"/></pattern>
+ <g id="rim"><circle r="56" fill="url(#gRim)" stroke="#6d737a" stroke-width="2"/><circle r="44" fill="none" stroke="#8c939a" stroke-width="2"/>
+  <g class="spokes" fill="#e9ecef" stroke="#7c838a" stroke-width="1.5"><path d="M-7 -14 L-9 -44 L9 -44 L7 -14Z"/><path d="M-7 -14 L-9 -44 L9 -44 L7 -14Z" transform="rotate(72)"/><path d="M-7 -14 L-9 -44 L9 -44 L7 -14Z" transform="rotate(144)"/><path d="M-7 -14 L-9 -44 L9 -44 L7 -14Z" transform="rotate(216)"/><path d="M-7 -14 L-9 -44 L9 -44 L7 -14Z" transform="rotate(288)"/></g>
+  <circle r="15" fill="#c3c8ce" stroke="#6d737a" stroke-width="2"/><circle r="5" fill="#5b6168"/></g>
+</defs>
+
+<!-- L1: bare chassis -->
+<ellipse cx="520" cy="624" rx="420" ry="22" fill="rgba(0,0,0,.35)"/>
+<g class="L" data-l="1">
+ <!-- rear motor + gearbox under the deck -->
+ <rect x="196" y="454" width="140" height="34" rx="4" fill="url(#gAlu)" stroke="#6f767d" stroke-width="2"/>
+ <g fill="#7b8289"><circle cx="214" cy="471" r="4"/><circle cx="240" cy="471" r="4"/><circle cx="266" cy="471" r="4"/><circle cx="292" cy="471" r="4"/><circle cx="318" cy="471" r="4"/></g>
+ <rect x="300" y="462" width="80" height="22" rx="9" fill="#9aa1a8" stroke="#666c73" stroke-width="2"/>
+ <!-- rear wheel -->
+ <g class="wheel" data-cx="250" data-cy="530"><circle cx="250" cy="530" r="88" fill="url(#gTyre)"/>
+  <circle cx="250" cy="530" r="88" fill="none" stroke="#3b3d42" stroke-width="5" stroke-dasharray="7 9"/>
+  <g class="spin"><use href="#rim" x="250" y="530"/></g></g>
+ <!-- front omni wheel in its blue fork -->
+ <path d="M742 452 L742 506 L756 520 L812 520 L826 506 L826 452Z" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ <g class="wheel" data-cx="784" data-cy="566"><circle cx="784" cy="566" r="54" fill="#1d1e22"/>
+  <g class="spin"><g fill="#2f3136" stroke="#0e0f11" stroke-width="2">
+   <ellipse cx="784" cy="518" rx="13" ry="7"/><ellipse cx="818" cy="532" rx="13" ry="7" transform="rotate(45 818 532)"/><ellipse cx="832" cy="566" rx="7" ry="13"/><ellipse cx="818" cy="600" rx="13" ry="7" transform="rotate(-45 818 600)"/><ellipse cx="784" cy="614" rx="13" ry="7"/><ellipse cx="750" cy="600" rx="13" ry="7" transform="rotate(45 750 600)"/><ellipse cx="736" cy="566" rx="7" ry="13"/><ellipse cx="750" cy="532" rx="13" ry="7" transform="rotate(-45 750 532)"/></g>
+   <circle cx="784" cy="566" r="30" fill="#3a3c42" stroke="#0e0f11" stroke-width="2"/><circle cx="784" cy="566" r="9" fill="#9aa1a8"/></g></g>
+ <!-- plywood deck -->
+ <rect x="140" y="432" width="730" height="22" rx="3" fill="url(#gPly)" stroke="#a98450" stroke-width="2"/>
+ <rect x="140" y="432" width="730" height="22" fill="url(#pGrain)"/>
+ <path d="M142 434 H868" stroke="#fff4dc" stroke-width="2" opacity=".7"/>
+</g>
+
+<!-- L2: battery low and forward, switch -->
+<g class="L" data-l="2">
+ <path d="M476 432 V352 h12 v-8 h96 v8 h12 v80Z" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ <rect x="492" y="362" width="88" height="70" rx="5" fill="#26282e" stroke="#0d0e10" stroke-width="2"/>
+ <rect x="500" y="374" width="54" height="20" rx="2" fill="#f2f0ea"/><text x="504" y="388" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#26282e">LiFePO4</text>
+ <rect x="560" y="356" width="10" height="8" fill="#c63a3a"/><rect x="510" y="356" width="10" height="8" fill="#2a2a2a"/>
+ <rect x="806" y="398" width="46" height="34" rx="3" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ <rect x="822" y="380" width="8" height="22" rx="2" fill="url(#gRed)" transform="rotate(-14 826 400)"/>
+</g>
+
+<!-- L3: brains and wiring -->
+<g class="L" data-l="3">
+ <rect x="330" y="404" width="118" height="28" rx="3" fill="#1f7a3e" stroke="#0f4a24" stroke-width="2"/>
+ <g fill="#d6b85a"><rect x="338" y="398" width="10" height="7"/><rect x="354" y="398" width="10" height="7"/><rect x="370" y="398" width="10" height="7"/></g>
+ <rect x="350" y="410" width="38" height="16" fill="#111" opacity=".6"/>
+ <rect x="610" y="390" width="96" height="42" rx="6" fill="url(#gRed)" stroke="#7d1219" stroke-width="2"/>
+ <rect x="618" y="398" width="80" height="6" rx="2" fill="#ffffff" opacity=".25"/>
+ <circle cx="700" cy="412" r="3" fill="#5dff8a"/>
+ <g fill="none" stroke-linecap="round" stroke-width="3.2">
+  <path d="M570 360 C560 320 470 330 440 404" stroke="#c9262f"/>
+  <path d="M514 360 C500 340 470 350 452 404" stroke="#151515"/>
+  <path d="M606 410 C590 380 600 370 586 368" stroke="#c9262f"/>
+  <path d="M448 418 C520 440 560 420 610 418" stroke="#151515"/>
+  <path d="M706 418 C760 430 790 420 812 414" stroke="#c9262f"/>
+  <path d="M330 420 C300 440 300 470 320 480" stroke="#151515"/>
+ </g>
+</g>
+
+<!-- L4: eyes: camera mast, screen, IMU -->
+<g class="L" data-l="4">
+ <rect x="836" y="150" width="20" height="284" rx="3" fill="url(#gBlue)" stroke="#121c78" stroke-width="2"/>
+ <path d="M836 410 h-28 v24 h48 v-24Z" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ <rect x="846" y="118" width="40" height="44" rx="5" fill="url(#gGreen)" stroke="#11602f" stroke-width="2"/>
+ <circle cx="886" cy="140" r="9" fill="#0b0c0f" stroke="#2a2d33" stroke-width="3"/><circle cx="888" cy="138" r="2.5" fill="#8fb6ff"/>
+ <path d="M856 162 C870 220 850 300 846 330" stroke="#e48b2b" stroke-width="5" fill="none" opacity=".9"/>
+ <!-- screen raised on its clips, facing forward, leaning back -->
+ <g transform="rotate(-14 700 330)">
+  <rect x="690" y="226" width="22" height="120" rx="3" fill="#15171c" stroke="#000" stroke-width="2"/>
+  <rect x="694" y="232" width="6" height="108" fill="url(#gGlass)"/>
+  <rect x="682" y="300" width="38" height="50" rx="4" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ </g>
+ <path d="M690 352 L730 352 L736 392 L684 392Z" fill="url(#gBlueV)" stroke="#121c78" stroke-width="2"/>
+ <rect x="392" y="388" width="30" height="16" rx="2" fill="#2c3cb8" stroke="#121c78" stroke-width="1.5"/>
+</g>
+
+<!-- L5: body: blue posts and gold tub sides -->
+<g class="L" data-l="5">
+ <rect x="178" y="118" width="16" height="320" rx="3" fill="url(#gBlue)" stroke="#121c78" stroke-width="2"/>
+ <rect x="446" y="118" width="16" height="320" rx="3" fill="url(#gBlue)" stroke="#121c78" stroke-width="2"/>
+ <rect x="600" y="118" width="16" height="320" rx="3" fill="url(#gBlue)" stroke="#121c78" stroke-width="2"/>
+ <rect x="790" y="118" width="16" height="320" rx="3" fill="url(#gBlue)" stroke="#121c78" stroke-width="2"/>
+ <!-- rear tub side -->
+ <path d="M160 470 V270 Q160 248 182 248 H470 Q486 248 486 266 V470Z" fill="url(#gGold)" stroke="#8a6113" stroke-width="2.5"/>
+ <path d="M178 268 H468" stroke="#f3d38a" stroke-width="2" opacity=".7"/>
+ <rect x="196" y="292" width="110" height="92" rx="10" fill="none" stroke="#a8761c" stroke-width="3"/>
+ <rect x="350" y="400" width="58" height="22" rx="4" fill="#3b2a0b"/><g stroke="#8a6113" stroke-width="3"><path d="M330 296 h120"/><path d="M330 312 h120"/><path d="M330 328 h120"/><path d="M330 344 h120"/></g><g fill="#8a6113"><circle cx="176" cy="264" r="3"/><circle cx="470" cy="264" r="3"/></g>
+ <!-- front door panel, slanted top -->
+ <path d="M596 470 V360 L640 318 H772 Q790 318 790 336 V470Z" fill="url(#gGold)" stroke="#8a6113" stroke-width="2.5"/>
+ <path d="M608 364 L646 330 H770" stroke="#f3d38a" stroke-width="2" opacity=".7" fill="none"/>
+ <rect x="690" y="384" width="56" height="20" rx="4" fill="#3b2a0b"/>
+ <g fill="#6f757c"><circle cx="176" cy="456" r="3.5"/><circle cx="470" cy="456" r="3.5"/><circle cx="612" cy="456" r="3.5"/><circle cx="776" cy="456" r="3.5"/></g>
+</g>
+
+<!-- L6: radio: louvred speaker pods on the rear posts -->
+<g class="L" data-l="6">
+ <rect x="118" y="160" width="132" height="86" rx="10" fill="url(#gGold)" stroke="#8a6113" stroke-width="2.5"/>
+ <rect x="132" y="174" width="104" height="58" rx="4" fill="url(#pLouvre)"/>
+ <rect x="178" y="236" width="16" height="18" fill="#a8761c"/>
+ <rect x="176" y="246" width="20" height="10" rx="2" fill="#6f757c"/>
+</g>
+
+<!-- L7: roof on printed bows -->
+<g class="L" data-l="7">
+ <path d="M190 124 Q500 96 802 124" stroke="url(#gGoldS)" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <path d="M186 124 v-14 M802 124 v-14" stroke="#8a6113" stroke-width="6"/>
+ <path d="M96 112 Q500 50 904 112 L900 150 Q500 92 100 150Z" fill="url(#pRoof)" stroke="#7a560f" stroke-width="3"/>
+ <path d="M100 150 Q500 92 900 150 L898 160 Q500 104 102 160Z" fill="#7a560f"/>
+ <path d="M98 114 Q500 52 902 114" stroke="#f8dc94" stroke-width="3" fill="none"/>
+ <g fill="#5b5f66"><circle cx="190" cy="132" r="4"/><circle cx="454" cy="108" r="4"/><circle cx="608" cy="108" r="4"/><circle cx="798" cy="132" r="4"/></g>
+</g>
+
+<!-- L8: finished: nose cowl + headlamp, handlebar, mudguard, side camera, camera pod -->
+<g class="L" data-l="8">
+ <path d="M806 470 V300 Q806 272 834 272 H858 Q900 272 906 320 L914 470Z" fill="url(#gGold)" stroke="#8a6113" stroke-width="2.5"/>
+ <g stroke="#7a560f" stroke-width="3"><path d="M830 400 H884"/><path d="M830 412 H886"/><path d="M830 424 H888"/></g>
+ <circle cx="880" cy="330" r="22" fill="#f8e7b0" stroke="#8a6113" stroke-width="3"/><circle cx="880" cy="330" r="13" fill="#fff8de"/><circle cx="874" cy="324" r="4" fill="#fff"/>
+ <path d="M760 268 L800 252 L812 258" stroke="#202228" stroke-width="7" stroke-linecap="round" fill="none"/>
+ <rect x="808" y="250" width="18" height="10" rx="4" fill="#111"/>
+ <path d="M150 478 Q160 420 250 418 Q338 420 350 478" fill="none" stroke="url(#gGoldS)" stroke-width="12" stroke-linecap="round"/>
+ <rect x="512" y="452" width="34" height="30" rx="4" fill="url(#gGreen)" stroke="#11602f" stroke-width="2"/><circle cx="529" cy="467" r="7" fill="#0b0c0f"/>
+ <path d="M846 162 h40" stroke="#11602f" stroke-width="2"/>
+</g>
+</svg>
+</div>
+ <div id="rain"></div>
+ <div id="tint"></div>
+ <div id="vign"></div>
+</div>
+
+<header id="bar"><b>Tuk-tuk</b><button id="count" class="m" aria-haspopup="true" aria-controls="menu"></button></header>
+<div id="prog"></div>
+<nav id="menu" aria-label="Stops"></nav>
+
+<main id="stops">
+
+
+<section class="stop title" data-n="Start" data-d="Fall 2026" data-l="1" data-sign="START">
+ <div class="col">
+  <p class="m">Robotics Studio · University of Notre Dame · Fall 2026</p>
+  <h1>Tuk-tuk</h1>
+  <p class="lead">An autonomous auto-rickshaw. It follows a lane, reads intersection signs, turns, reports where it is, and stops at the end of the course.</p>
+  <p class="by">Zack Kazirukanyo, September to December 2026.</p>
+  <p class="hint"><i></i>Scroll to drive. Each stop is one stage of the build.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="A bare chassis" data-d="6 Sep" data-l="1" data-ph="e_chassis|6 Sep: the bare chassis as handed out. One shaft collar was deformed and needed sanding.;e_sketch|The brief to myself: a tuk-tuk, with a note on where the battery goes.">
+ <div class="col">
+  <span class="m">6 September · Baseline</span>
+  <h2>The baseline platform</h2>
+  <p>The issued chassis has a plywood deck, two driven rear wheels and one omni wheel at the front. Every later part was dimensioned against this deck, so the body could be added without moving the drivetrain.</p>
+  <div class="figs"><div><b class="big">355</b><span class="m">mm deck length</span></div><div><b class="big">205</b><span class="m">mm deck width</span></div></div>
+  <p class="note" style="margin-top:1rem">Found at inspection: one shaft collar was deformed and had to be sanded to fit.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Battery and switch" data-d="13 Sep" data-l="2" data-ph="e_battery|Measuring the LiFePO4 battery by hand and with a caliper.;e_cradle|Design 1: a safe cradle with 1.5 mm clearance per side.;e_frames|The redesign: two side frames and a strap.;e_switch|The switch mount after the professor asked for more creativity.">
+ <div class="col">
+  <span class="m">13 to 18 September · Quiz 1</span>
+  <h2>Battery placement sets the centre of mass</h2>
+  <p>The LiFePO4 pack is the heaviest component. A real auto-rickshaw carries it under the rear seat. Here that would have moved the centre of mass rearward and upward and reduced stability. It was mounted forward and low instead, in an open cradle that lifts out vertically.</p>
+  <ul class="rows">
+   <li><b>V1</b><span><strong>Enclosed cradle.</strong> Accurate, but 1.0 to 1.5 mm of play per side and a long print.</span></li>
+   <li><b>V2</b><span><strong>Two side frames and a strap.</strong> Needed a top arch to stop the pack moving sideways.</span></li>
+   <li><b>SW</b><span><strong>Switch mount.</strong> Dimensionally correct but hard to reach. The assessor asked for a less generic design.</span></li>
+  </ul>
+ </div>
+</section>
+
+<section class="stop" data-n="Drive response" data-d="5 Oct" data-l="3" data-ph="e_wired|20 Sep: first wiring, battery forward and low.;e_wired2|The Pi in its red case beside the omni wheel slot.">
+ <div class="col">
+  <span class="m">28 September to 5 October</span>
+  <h2>An inverted drive response, three causes</h2>
+  <p>A forward command turned the robot left. Swapping the motor leads only moved the symptom to the other wheel, so it was not a single wiring fault. Logging the raw joystick values against the wheel response separated three independent causes.</p>
+  <ul class="rows">
+   <li><b>1</b><span><strong>Left motor polarity was reversed.</strong> Fix: swap the leads within the left driver channel only.</span></li>
+   <li><b>2</b><span><strong>The PS5 stick reads negative for forward.</strong> Fix: speed = −Y.</span></li>
+   <li><b>3</b><span><strong>Sideways stick noise during gentle pushes split the power between the wheels.</strong> Fix: a deadband of 15.</span></li>
+  </ul>
+  <p class="note" style="margin-top:.9rem">Speed sweep: a command of 10 was unreliable and 15 was steady. 20 was chosen. 25 and above drifted right.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Perception" data-d="11 Oct" data-l="4" data-ph="oct11a|11 Oct: camera mast, 7 inch screen and the Pi.;scr_oct|The first lane screen. Pink marks are the measured road edges.;lanecmp|Three lane detectors run on the same live frames before picking one.">
+ <div class="col">
+  <span class="m">9 to 12 October</span>
+  <h2>Perception: separating road from grass</h2>
+  <p>The robot gained a front camera on a mast, a 7 inch display and a BNO055 IMU. The first road rule used brightness alone (V below 125). The road measured V 55 to 72. Grass measured about 140 in good light but only 102 to 124 in shade, so shaded grass was classified as road and calibration failed.</p>
+  <p>Adding a "not green" rule fixed the grass edges but split the road at the centre dashes, so it was turned off. Three detectors were then compared on the same live frames before one was adopted.</p>
+  <div class="figs"><div><b class="big">30</b><span class="m">fps front camera</span></div><div><b class="big">55–72</b><span class="m">road brightness (V)</span></div></div>
+ </div>
+</section>
+
+<section class="stop" data-n="Quiz 2" data-d="14 Oct" data-l="4">
+ <div class="col">
+  <span class="m">14 October · Quiz 2 · 87.5 / 100</span>
+  <h2>Recovery worked in one direction only</h2>
+  <div class="bars">
+   <div><span>Build review</span><u><i style="width:96%"></i></u><span>24/25</span></div>
+   <div><span>Manual course</span><u><i style="width:84%"></i></u><span>21/25</span></div>
+   <div><span>Lane, centred</span><u><i style="width:90%"></i></u><span>18/20</span></div>
+   <div><span>Lane, left offset</span><u><i style="width:100%"></i></u><span>10/10</span></div>
+   <div><span>Lane, right offset</span><u><i style="width:95%"></i></u><span>9.5/10</span></div>
+   <div class="r"><span>Disturbance recovery</span><u><i style="width:50%"></i></u><span>5/10</span></div>
+  </div>
+  <ul class="rows">
+   <li><b>Obs</b><span>After a push to the left the robot found the lane again. After a push to the right it stopped.</span></li>
+   <li><b>Cause</b><span>The recovery picked its search direction from the sign of the last steering command. That command carried a drift-correction bias, so after a right push it searched the wrong way, ran out of time and stopped.</span></li>
+   <li><b>Rule</b><span>From then on every recovery is tested in both directions, and every fault ends in either a recovery step or an announced stop.</span></li>
+  </ul>
+ </div>
+</section>
+
+<section class="stop" data-n="Rewriting the code" data-d="26 Oct" data-l="4">
+ <div class="col">
+  <span class="m">26 October</span>
+  <h2>Refactor before adding features</h2>
+  <p>An architecture review found the code was about half modular: all the decisions sat in one class. It was rebuilt as independent parts for perception, localisation, turns, signs, display and audio. One controller is the only part allowed to write to the motors. The structure follows Donkeycar's loop of parts and Duckietown's command arbitration.</p>
+  <div class="figs"><div><b class="big">1,557</b><span class="m">lines in the old decision class</span></div><div><b class="big">15</b><span class="m">sim scenarios matched before any new feature</span></div></div>
+ </div>
+</section>
+
+<section class="stop" data-n="Body design" data-d="1 Dec" data-l="4" data-ph="r_frame|v0, 9 Oct: printed cabin frame.;r_c1|v1, 1 Dec: first concept.;r_neelam|v2a: bubble nose. Rejected.;r_night|v2b: light ribbons. Rejected.;r_naga|v2c: spine motif. Rejected.;r_b3|v3: traditional and modular. Adopted.;r_trim|v4, 8 Dec: trim level modelled on the measured robot.">
+ <div class="col">
+  <span class="m">9 October to 8 December</span>
+  <h2>Body design</h2>
+  <p>Requirements: the body should read as a traditional auto-rickshaw, be built from small single-colour modules that join to each other, and be fully printable on a 317 mm bed.</p>
+  <ul class="rows">
+   <li><b>v0</b><span><strong>Printed cabin frame (9 Oct).</strong> It provided structure, but nothing identified it as an auto-rickshaw.</span></li>
+   <li><b>v1</b><span><strong>First concept (1 Dec).</strong> Correct proportions, but too little detail.</span></li>
+   <li><b>v2</b><span><strong>Three stylised concepts.</strong> A bubble nose, light ribbons and a spine motif. All three were rejected because they moved away from the traditional form.</span></li>
+   <li><b>v3</b><span><strong>Traditional and modular.</strong> A nose with a headlamp, a handlebar, a tub and a corrugated roof on bows. This was adopted.</span></li>
+   <li><b>v4</b><span><strong>Trim levels (8 Dec), modelled on the measured robot.</strong> 21, 35 or 44 parts. The middle level was released for printing.</span></li>
+  </ul>
+ </div>
+</section>
+
+<section class="stop" data-n="Measure, then print" data-d="9 Dec" data-l="5" data-ph="flatlay|9 Dec: the first batch back from the print shop.;wheel|Measuring the wheel, 7 Dec.;sidecam|The side camera board, for its swivel pod.;pod|A speaker pod, louvred like an engine grille.;tail|The tail panel with its round light.;ring|Headlamp ring and printed lens.;posts|Octagonal roof posts.">
+ <div class="col">
+  <span class="m">7 to 10 December</span>
+  <h2>Measure every interface, then release</h2>
+  <p>Before release I measured every interface: the wheel envelope, the gap to the deck edge, the camera boards, the display and the battery. Several parts changed as a result. For example, the mudguard was widened for tyre clearance. The order went to Notre Dame's Engineering Innovation Hub. It was printed in gold instead of blue, and I accepted it rather than lose days to a reprint.</p>
+  <div class="figs"><div><b class="big">41</b><span class="m">print files in one order</span></div><div><b class="big">2</b><span class="m">mm the tyre stands outside the deck</span></div></div>
+ </div>
+</section>
+
+<section class="stop" data-n="Rewiring" data-d="9 Dec" data-l="5" data-ph="top_before|Before, 7 Dec.;wiring_plan|The plan: top deck and underside.;fuse|Fuse block with the new sound branch.;rewire1|After, 9 Dec.">
+ <div class="col">
+  <span class="m">8 to 11 December</span>
+  <h2>Rewiring to a drawing</h2>
+  <p>The sound system added a 5 V buck converter, an amplifier and a new 5 A fused branch. Rather than adding to the existing harness, I drew the top-deck layout and the underside routing first, then rewired the robot to match the drawing with crimped joints.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Tuk-Tuk FM" data-d="11 Dec" data-l="6" data-ph="speaker|A speaker seated in its pod.;podclosed|Pod closed, wire out through a rim notch.;amp|Amplifier and buck converter by the Pi.;tubs|Pods on the rear posts, tub sides going up.">
+ <div class="col">
+  <span class="m">9 to 13 December</span>
+  <h2>Audio as a status channel</h2>
+  <p>The speaker announces every change of state (lane lost, sign read, turning, stopping), so an observer knows what the robot is doing without reading the screen. It is presented as a fictional radio station, Tuk-Tuk FM 98.3. An Indian-English neural voice reads each event as a traffic update, between public-domain songs and CC0 street recordings.</p>
+  <div class="fm"><div class="dial">98.3</div><div><button type="button" id="play">Play the broadcast</button><span id="fmt">90 second sample</span></div></div>
+ </div>
+</section>
+
+<section class="stop" data-n="Integration failures" data-d="13 Dec" data-l="7" data-ph="servocity|The replacement ServoCity motor.;hd_pile|Locally sourced M3 fasteners.;frame_tight|Screen frame: insufficient clearance.;pi1|Camera ribbons at the new Pi.">
+ <div class="col">
+  <span class="m">13 and 14 December</span>
+  <h2>Integration failures, 48 hours before the demo</h2>
+  <ul class="rows">
+   <li><b>Drive</b><span><strong>A drive motor was replaced.</strong> With the body on, in-place turns at power 20 stalled. Measured: 30 to 40 is needed for about 85° in 2 to 2.6 s.</span></li>
+   <li><b>Parts</b><span><strong>The fastener kit was late.</strong> 64 M3 screws and 61 nuts were bought locally instead.</span></li>
+   <li><b>Screen</b><span><strong>The screen frame tolerance was too tight.</strong> One piece fractured while it was being fitted.</span></li>
+   <li><b>Camera</b><span><strong>The front camera was not detected after it was remounted.</strong> The Pi also dropped out twice.</span></li>
+   <li><b>Fix</b><span><strong>The SD card moved to a spare Pi 5 and the camera returned.</strong> The root cause was ribbon seating, not the Pi or the camera.</span></li>
+  </ul>
+ </div>
+</section>
+
+<section class="stop" data-n="Hardware freeze" data-d="14 Dec" data-l="8" data-ph="fin_side2|Side: speaker pod, tub, cameras up front.;fin_front|Front: headlamp, handlebar, cowl.;fin_rear|Rear: tail panel and switch.;topdown|From above, approaching a junction.;campod|Front camera pod on its tilting mast.">
+ <div class="col">
+  <span class="m">14 December, 5:25 PM</span>
+  <h2>Hardware freeze</h2>
+  <p>The body is complete: a nose with a headlamp and handlebar, a raised outward-facing display, tub sides, speaker pods, a corrugated roof on printed bows, a tilting front camera mast and a click-stop swivel pod for the side camera. After this point only the software changed.</p>
+  <div class="figs"><div><b class="big">59</b><span class="m">M3 bolts in the assembly plan</span></div><div><b class="big">~90</b><span class="m">printed parts</span></div></div>
+ </div>
+</section>
+
+<section class="stop" data-n="Lane method" data-d="14 Dec" data-l="8" data-ph="scr_final|The demo screen: front and side cameras, phase and next sign.;scr_tracker|TRACKER on the practice road: the planned path leaves the road.;carpet|The final room: navy and gold carpet around the road.;endmat|End-of-course mat in the final room: grey, not black.">
+ <div class="col">
+  <span class="m">8 to 15 December</span>
+  <h2>Choosing a lane-following method</h2>
+  <div class="three">
+   <div><b>BANDS</b>Finds the road edges in horizontal image bands. In simulation it lost the 1 m curve. On the road it drifted, recovered once, then stopped.</div>
+   <div class="win"><b>PURSUIT</b>Steers an arc toward a point ahead on the road. In simulation it held the curve and passed all 30 fault cases. On the road it completed the route.</div>
+   <div><b>TRACKER</b>Tracks the centre dashes over time. In simulation it lost the curve. On the road it could not hold the lane.</div>
+  </div>
+  <p style="margin-top:1.2rem">If the road is lost, recovery escalates in fixed steps. First it rejoins along the last road heading. Then it scans 360°. Then it realigns using the IMU. If all of that fails it stops and says why.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Adversarial review" data-d="15 Dec" data-l="8">
+ <div class="col">
+  <span class="m">8 to 15 December</span>
+  <h2>Adversarial review</h2>
+  <p>Writing the code and reviewing it were kept separate. Claude wrote and tested the code. A separate red-team process attacked each change in simulation, using a 90-case fault matrix: shoves of 15 to 55 cm in both directions, drops in lighting, camera and IMU faults, and hidden signs. ChatGPT reviewed the full codebase against the judging sheets after each round. I decided which changes went in.</p>
+  <div class="bars">
+   <div><span>8 Dec, first review</span><u><i style="width:82.9%"></i></u><span>199</span></div>
+   <div><span>9 Dec, round 17</span><u><i style="width:91.3%"></i></u><span>219</span></div>
+   <div class="y"><span>9 Dec, recovery ladder</span><u><i style="width:96.7%"></i></u><span>232</span></div>
+   <div class="r"><span>13 Dec, carpet course</span><u><i style="width:54.6%"></i></u><span>131</span></div>
+   <div><span>13 Dec, carpet model</span><u><i style="width:88.3%"></i></u><span>212</span></div>
+   <div><span>15 Dec, demo build</span><u><i style="width:94.2%"></i></u><span>226</span></div>
+  </div>
+  <p class="note" style="margin-top:.8rem">These are ChatGPT's estimates out of 240, not measured results. The drop to 131 came when we learned the final course is on carpet. The road rule classified 80 to 90% of the navy and gold pattern as road. The fix learns a carpet model during calibration.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Failure analysis" data-d="15 Dec" data-l="8">
+ <div class="col">
+  <span class="m">Failure analysis</span>
+  <h2>Most failures came from untested assumptions about the environment</h2>
+  <ul class="rows">
+   <li><b>Oct</b><span><strong>Recovery worked one way only.</strong> It searched in a direction taken from a biased steering sign, and it was only ever tested on one side.</span></li>
+   <li><b>Dec</b><span><strong>The simulation was optimistic.</strong> Simulated speed equalled the assumed speed, so odometry errors could never show up.</span></li>
+   <li><b>Dec</b><span><strong>Turns stalled.</strong> The body's mass raised the pivot power needed from 20 to between 30 and 40.</span></li>
+   <li><b>Dec</b><span><strong>The carpet was read as road.</strong> A mask built on brightness and yellow matched the navy and gold carpet pattern.</span></li>
+   <li><b>Dec</b><span><strong>The front camera was lost.</strong> The ribbon was badly seated, and the code opened camera index 0, which could be the USB side camera.</span></li>
+   <li><b>Dec</b><span><strong>The end mat was never detected.</strong> The mat is grey, but the detector looked for black.</span></li>
+  </ul>
+  <p class="note" style="margin-top:.9rem">The lesson: measure the environment before tuning the code. Five minutes of driving on a real road on 14 December produced more useful data than any round of simulation.</p>
+ </div>
+</section>
+
+<section class="stop" data-n="Demo day" data-d="15 Dec" data-l="8" data-mat="1" data-sign="END">
+ <div class="col">
+  <span class="m">Tuesday 15 December, 4:15 PM · E720 Corbett Family Hall</span>
+  <h2>Final demonstration</h2>
+  <table>
+   <tr><th>Station</th><th class="n">Points</th><th class="n">Result</th></tr>
+   <tr><td>Build</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
+   <tr><td>Manual</td><td class="n">40</td><td class="n"><span class="pend"></span></td></tr>
+   <tr><td>Lane and endpoint</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
+   <tr><td>Intersections</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
+   <tr><td>Full course</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
+  </table>
+  <p class="note" style="margin-top:1rem">Results will be added after the run. Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
+ </div>
+</section>
+
+
+
+</main>
+
+<div id="scr" aria-live="polite"><div id="scrin"><div class="bez"><div class="glass" id="glass" role="button" tabindex="0" aria-label="Open photo larger"></div><div class="dots" id="dots"></div></div>
+ <div class="sc"><button type="button" id="sp" aria-label="Previous photo">‹</button><p id="scap"></p><button type="button" id="sn" aria-label="Next photo">›</button></div></div></div>
+<div id="navb"><button type="button" id="prev" aria-label="Previous stop">↑</button><button type="button" id="next" aria-label="Next stop">↓</button></div>
+<dialog id="lb"><button type="button" id="lbx" aria-label="Close">×</button><img id="lbi" alt=""><p id="lbc"></p></dialog>
+<audio id="fm" preload="none" src="fm.mp3"></audio>
+<div id="snap" aria-hidden="true"></div>
+
+<script>
+/* ===== the street: an illustrated, Mumbai-flavoured road the tuk-tuk drives down ===== */
+const WORLD=(()=>{
+let seed=20261215;
+const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const R=(a,b)=>a+rnd()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(rnd()*a.length)], chance=p=>rnd()<p;
+const f1=v=>Math.round(v*10)/10;
+
+/* geometry, in world units (scene is 1000 tall) */
+const BASE=700, KERB=745, ROAD=765, GROUND=935, D=1500, X0=1400, NSTOP=17;
+const STREET_LEN=X0+(NSTOP-1)*D+3200;
+
+/* ---------- palettes ---------- */
+const WALLS=['#e3c79b','#d9a07e','#a9c9bb','#e8dcc0','#c7a8c4','#9dbbd6','#e9c46a','#d7b8a0','#b7c9a0','#e6b8a2','#c9d3d8','#f0d9a8'];
+const SIGNS=[['#c8312b','#fff7e6'],['#f2c230','#7a1410'],['#1f4fa0','#ffffff'],['#2f7d4b','#fff7e6'],['#fbf6ea','#b3261e'],['#132b5c','#f2c230'],['#7b2d6b','#ffe9a8']];
+const SKIN=['#8d5a3b','#a86b47','#6e4329','#c28a62','#7d4f33','#b57a52'];
+const CLOTH=['#e0533d','#f2b33d','#2f6fb5','#efe6d2','#3b8a5a','#8e3b7a','#d94f7a','#f6f1e4','#26476e','#c46a2b','#6aa0c8','#e9d27a','#9a2f2f','#ffffff'];
+const SAREE=[['#d6336c','#f2c230'],['#f08c2e','#7a1d5a'],['#2a9d8f','#f2c230'],['#7b2cbf','#ffd166'],['#e63946','#ffd166'],['#118ab2','#ffd166'],['#ffb703','#9b2226']];
+
+/* the shop behind each stop, tied to that point of the build */
+const STOPSHOP=[
+ {n:'TUK-TUK GARAGE',s:'EST. 2026 · NOTRE DAME',c:['#132b5c','#f2c230'],garage:1},
+ {n:'SHARMA PLYWOOD & HARDWARE',s:'प्लाईवुड · हार्डवेयर',c:['#f2c230','#7a1410']},
+ {n:'POWER HOUSE BATTERIES',s:'INVERTERS · UPS · बैटरी',c:['#c8312b','#fff7e6']},
+ {n:'GANESH MOTOR REWINDING',s:'ALL TYPES OF MOTORS',c:['#2f7d4b','#fff7e6']},
+ {n:'STUDIO ROSHNI',s:'PHOTO · VIDEO · CAMERA',c:['#fbf6ea','#b3261e']},
+ {n:'BRIGHT FUTURE CLASSES',s:'IIT · JEE · NEET COACHING',c:['#1f4fa0','#ffffff']},
+ {n:'CYBER CAFÉ',s:'INTERNET ₹20/HR · PRINTOUTS',c:['#132b5c','#7fe0ff']},
+ {n:'KALA DESIGN STUDIO',s:'ARCHITECTS · INTERIORS',c:['#7b2d6b','#ffe9a8']},
+ {n:'XEROX · PRINT · 3D PRINT',s:'XEROX · LAMINATION',c:['#f2c230','#132b5c']},
+ {n:'KRISHNA ELECTRICALS',s:'WIRE · FUSE · CRIMP · इलेक्ट्रिकल्स',c:['#c8312b','#ffffff']},
+ {n:'RADIO MAHAL',s:'TUK-TUK FM 98.3 · रेडियो',c:['#f08c2e','#2b0f05'],radio:1},
+ {n:'AUTO REPAIR GARAGE',s:'PUNCTURE · MOTOR · WELDING',c:['#2b2d33','#f2c230'],garage:1},
+ {n:'AUTO RICKSHAW STAND',s:'ऑटो रिक्शा स्टैंड',c:['#1f4fa0','#ffffff'],stand:1},
+ {n:"LEARNER'S DRIVING SCHOOL",s:'LICENCE · TRAINING',c:['#2f7d4b','#ffffff']},
+ {n:'MUMBAI CHESS CLUB',s:'SINCE 1962',c:['#fbf6ea','#1d1e24']},
+ {n:'SHARMA TEA STALL',s:'चाय · CUTTING ₹10',c:['#c8312b','#fff7e6'],chai:1},
+ {n:'',s:'',c:['#fbf6ea','#1d1e24'],finish:1}
+];
+const SHOPS=[['LAXMI KIRANA STORES','किराना'],['BOMBAY VADA PAV','वड़ा पाव · ₹15'],['NEW ROYAL TAILORS','LADIES & GENTS'],['SHREE SAI MEDICAL','24 HOURS · दवाई'],['IRANI CAFÉ','BUN MASKA · CHAI'],['PATEL SWEETS','मिठाई · FARSAN'],['MOBILE WORLD','REPAIR · RECHARGE'],['NAAZ BAKERY','KHARI · TOAST'],['GUPTA STATIONERY','PENS · XEROX'],['FRIENDS HAIR SALOON','A/C'],['MAHALAXMI JEWELLERS','सोना · चांदी'],['SAGAR FOOTWEAR','ALL SIZES'],['DEEPAK OPTICIANS','EYE TESTING'],['ANNAPURNA LUNCH HOME','THALI ₹90'],['NEW INDIA HARDWARE','PAINTS · TOOLS']];
+
+/* ---------- people ---------- */
+function person(x,y,o={}){
+ const sc=o.kid?.62:R(.92,1.04), dir=o.dir||(chance(.5)?1:-1);
+ const skin=pick(SKIN), hair='#17110e';
+ const type=o.type||pick(['shirt','shirt','kurta','saree','saree','salwar','shirt','kurta']);
+ const walk=o.walk!==undefined?o.walk:chance(.55);
+ const c1=pick(CLOTH), c2=pick(['#2b2f3a','#3d3a35','#4a5a6e','#7a6a55','#e8e2d0','#1f2a44']);
+ let legs='',body='',arms='',head='',acc='';
+ const legA=walk?'lgA':'', legB=walk?'lgB':'';
+ const armA=walk?'amA':'', armB=walk?'amB':'';
+ // legs
+ if(type==='saree'){
+  const [sc1,sc2]=pick(SAREE);
+  legs=`<g class="${legA}"><rect x="-8" y="-40" width="7" height="40" rx="3" fill="${skin}"/></g><g class="${legB}"><rect x="1" y="-40" width="7" height="40" rx="3" fill="${skin}"/></g>`;
+  body=`<path d="M-17 -132 L17 -132 L27 -6 L-27 -6Z" fill="${sc1}"/><path d="M-27 -14 L27 -14 L27 -6 L-27 -6Z" fill="${sc2}"/>`+
+   `<path d="M-19 -206 Q0 -214 19 -206 L17 -150 L-17 -150Z" fill="${pick(['#f2c230','#e63946','#2a9d8f','#ffffff'])}"/>`+
+   `<rect x="-16" y="-152" width="32" height="22" fill="${skin}"/>`+
+   `<path d="M10 -210 L20 -204 L-8 -120 L-20 -128Z" fill="${sc1}"/><path d="M14 -208 L20 -204 L-8 -120 L-13 -123Z" fill="${sc2}"/>`;
+ }else{
+  const trouser=type==='kurta'?pick(['#f6f1e4','#e8e2d0','#ffffff']):type==='salwar'?pick(CLOTH):c2;
+  legs=`<g class="${legA}"><rect x="-13" y="-132" width="12" height="128" rx="5" fill="${trouser}"/><rect x="-15" y="-8" width="16" height="8" rx="3" fill="#2a1d17"/></g>`+
+       `<g class="${legB}"><rect x="1" y="-132" width="12" height="128" rx="5" fill="${trouser}"/><rect x="-1" y="-8" width="16" height="8" rx="3" fill="#2a1d17"/></g>`;
+  if(type==='kurta') body=`<path d="M-21 -208 Q0 -214 21 -208 L26 -74 L-26 -74Z" fill="${c1}"/><path d="M0 -206 V-170" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`;
+  else if(type==='salwar'){body=`<path d="M-19 -206 Q0 -214 19 -206 L27 -62 L-27 -62Z" fill="${c1}"/>`;
+   const dup=pick(CLOTH);acc+=`<path d="M-20 -206 Q0 -186 20 -206 L22 -196 Q0 -172 -22 -196Z" fill="${dup}" opacity=".92"/><path d="M18 -204 L26 -200 L30 -120 L22 -120Z" fill="${dup}" opacity=".92"/>`;}
+  else body=`<path d="M-21 -208 Q0 -214 21 -208 L18 -128 L-18 -128Z" fill="${c1}"/><path d="M-6 -208 L0 -196 L6 -208" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/>`;
+ }
+ const sleeve=type==='saree'?skin:c1;
+ arms=`<g class="${armA}"><rect x="-27" y="-204" width="11" height="84" rx="5" fill="${skin}"/><rect x="-27" y="-205" width="11" height="34" rx="5" fill="${sleeve}"/></g>`+
+      `<g class="${armB}"><rect x="16" y="-204" width="11" height="84" rx="5" fill="${skin}"/><rect x="16" y="-205" width="11" height="34" rx="5" fill="${sleeve}"/></g>`;
+ const long=type==='saree'||type==='salwar';
+ head=`<rect x="-5" y="-222" width="10" height="14" fill="${skin}"/><circle cx="0" cy="-236" r="17" fill="${skin}"/>`+
+  (long?`<path d="M-18 -238 Q-17 -258 0 -258 Q17 -258 18 -238 Q12 -248 0 -248 Q-12 -248 -18 -238Z" fill="${hair}"/><circle cx="-15" cy="-232" r="9" fill="${hair}"/><path d="M-16 -230 Q-22 -190 -14 -160" stroke="${hair}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="-11" cy="-247" r="3" fill="#f2c230"/>`
+       :(chance(.15)?`<path d="M-19 -240 Q0 -266 19 -240 L19 -236 L-19 -236Z" fill="${pick(['#ffffff','#e8e2d0'])}"/>`:`<path d="M-17 -238 Q-16 -257 0 -257 Q16 -257 17 -238 Q8 -246 -2 -245 Q-12 -244 -17 -238Z" fill="${hair}"/>`))+
+  `<rect x="${f1(10*1)}" y="-238" width="4" height="3" rx="1.5" fill="rgba(0,0,0,.25)"/>`;
+ if(o.umbrella||chance(.06)) acc+=`<path d="M22 -200 V-300" stroke="#222" stroke-width="3"/><path d="M-40 -296 Q22 -350 84 -296 Q74 -302 63 -296 Q53 -302 43 -296 Q32 -302 22 -296 Q12 -302 1 -296 Q-9 -302 -19 -296 Q-29 -302 -40 -296Z" fill="${o.umbrella||'#1a1a1d'}"/>`;
+ else if(chance(.25)&&!o.kid) acc+=`<rect x="22" y="-142" width="22" height="26" rx="4" fill="${pick(['#7a4a2a','#1d1e24','#b23a48','#e9d27a'])}"/><path d="M24 -142 Q33 -160 42 -142" stroke="#3a2a1a" stroke-width="2" fill="none"/>`;
+ if(o.kid) acc+=`<rect x="-36" y="-206" width="20" height="44" rx="6" fill="${pick(['#e0533d','#2f6fb5','#f2b33d'])}"/>`;
+ if(o.phone) {arms=arms.replace(/<g class="(amB)?"><rect x="16"[^]*$/,'')+`<g><rect x="10" y="-226" width="11" height="40" rx="5" fill="${skin}" transform="rotate(-150 21 -200)"/><rect x="2" y="-246" width="8" height="14" rx="2" fill="#111"/></g>`;}
+ const g=`<g transform="translate(${f1(x)} ${y}) scale(${f1(sc*dir*100)/100} ${f1(sc*100)/100})">${legs}${body}${arms}${head}${acc}</g>`;
+ if(walk&&!o.still){const d=R(260,520)*(dir>0?1:-1)*sc, t=R(16,26);return `<g class="stroll" style="--d:${f1(d)}px;animation-duration:${f1(t)}s;animation-delay:-${f1(R(0,t))}s">${g}</g>`;}
+ return g;
+}
+function chaiCart(x,y){
+ return `<g transform="translate(${x} ${y})">
+ <rect x="-70" y="-110" width="140" height="70" rx="4" fill="#7a4a2a"/><rect x="-70" y="-110" width="140" height="10" fill="#9a6338"/>
+ <rect x="-62" y="-96" width="124" height="18" fill="#c8312b"/><text x="0" y="-82" text-anchor="middle" class="sgn" font-size="13" fill="#fff7e6">चाय · CHAI</text>
+ <circle cx="-44" cy="-20" r="20" fill="#2b2522"/><circle cx="-44" cy="-20" r="7" fill="#8a8f96"/><circle cx="44" cy="-20" r="20" fill="#2b2522"/><circle cx="44" cy="-20" r="7" fill="#8a8f96"/>
+ <path d="M-20 -110 Q-24 -150 0 -152 Q24 -150 20 -110Z" fill="#b9bec4"/><path d="M20 -136 Q40 -138 44 -150" stroke="#9aa1a8" stroke-width="6" fill="none"/><rect x="-4" y="-160" width="8" height="8" fill="#8b9198"/>
+ <g fill="#f3e9d2" opacity=".9"><rect x="30" y="-124" width="8" height="12"/><rect x="42" y="-124" width="8" height="12"/><rect x="54" y="-124" width="8" height="12"/></g>
+ <g class="steam"><path d="M44 -158 q-8 -14 0 -28 q8 -14 0 -28" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/><path d="M0 -166 q-8 -12 0 -24 q8 -12 0 -24" stroke="#fff" stroke-width="4" fill="none" opacity=".5" stroke-linecap="round"/></g></g>`;
+}
+function vegCart(x,y){
+ const cols=['#3f8f3a','#e84a2f','#f0a33a','#6bb34a','#8e3b7a','#f2c230'];let heaps='';
+ for(let i=0;i<14;i++)heaps+=`<circle cx="${f1(-60+i*9.5)}" cy="${f1(-118+R(-6,4))}" r="${f1(R(7,11))}" fill="${pick(cols)}"/>`;
+ return `<g transform="translate(${x} ${y})"><path d="M0 -118 V-260" stroke="#3a2a1a" stroke-width="4"/>
+ <path d="M-100 -250 Q0 -320 100 -250Z" fill="#e0533d"/><path d="M-100 -250 Q-50 -300 0 -312 L0 -250Z" fill="#f2c230"/><path d="M50 -296 Q80 -280 100 -250 L60 -250Z" fill="#f2c230"/>
+ ${heaps}<rect x="-74" y="-112" width="148" height="18" rx="3" fill="#8a5a30"/><path d="M-74 -94 L74 -94 L60 -60 L-60 -60Z" fill="#6e4424"/>
+ <circle cx="-50" cy="-30" r="28" fill="none" stroke="#2b2522" stroke-width="7"/><circle cx="50" cy="-30" r="28" fill="none" stroke="#2b2522" stroke-width="7"/>
+ <path d="M74 -104 L112 -96" stroke="#6e4424" stroke-width="6"/></g>`;
+}
+function scooter(x,y,dir=1){
+ const c=pick(['#c8312b','#1f4fa0','#e8e2d0','#2b2d33','#3b8a5a']);
+ return `<g transform="translate(${x} ${y}) scale(${dir} 1)"><circle cx="-52" cy="-24" r="24" fill="#1a1b1e"/><circle cx="-52" cy="-24" r="10" fill="#9aa1a8"/><circle cx="56" cy="-24" r="24" fill="#1a1b1e"/><circle cx="56" cy="-24" r="10" fill="#9aa1a8"/>
+ <path d="M-84 -40 Q-80 -92 -20 -92 L10 -92 Q20 -60 40 -54 L70 -54 Q80 -100 66 -130 L80 -134 Q98 -96 86 -40Z" fill="${c}"/><rect x="-66" y="-104" width="76" height="14" rx="7" fill="#1d1e24"/>
+ <path d="M74 -132 L60 -150" stroke="#1d1e24" stroke-width="6" stroke-linecap="round"/><circle cx="84" cy="-112" r="7" fill="#fff6d8"/></g>`;
+}
+function palm(x,y){
+ const h=R(420,560),lean=R(-40,40);let fr='';
+ for(let i=0;i<8;i++){const a=-160+i*20+R(-6,6),r=R(110,150),ex=Math.cos(a*Math.PI/180)*r,ey=Math.sin(a*Math.PI/180)*r*.7;
+  fr+=`<path d="M0 0 Q${f1(ex*.5)} ${f1(ey-40)} ${f1(ex)} ${f1(ey+30)}" stroke="#2f6b3a" stroke-width="${f1(R(8,12))}" fill="none" stroke-linecap="round"/>`;}
+ return `<g transform="translate(${x} ${y})"><path d="M0 0 Q${f1(lean*.3)} ${f1(-h*.5)} ${f1(lean)} ${f1(-h)}" stroke="#7a6248" stroke-width="16" fill="none"/>
+ <g transform="translate(${f1(lean)} ${f1(-h)})">${fr}<circle cx="-6" cy="10" r="8" fill="#5a4a2a"/><circle cx="8" cy="12" r="8" fill="#5a4a2a"/></g></g>`;
+}
+function gulmohar(x,y){
+ const h=R(300,380);let c='',fl='';
+ for(let i=0;i<9;i++)c+=`<circle cx="${f1(R(-130,130))}" cy="${f1(-h+R(-70,40))}" r="${f1(R(55,85))}" fill="${pick(['#2f6b3a','#3d7d43','#2a5e34'])}"/>`;
+ for(let i=0;i<40;i++)fl+=`<circle cx="${f1(R(-170,170))}" cy="${f1(-h+R(-120,70))}" r="${f1(R(4,9))}" fill="${pick(['#e8452c','#f2603a','#d93a22','#ff7b4a'])}"/>`;
+ return `<g transform="translate(${x} ${y})"><path d="M-10 0 Q-6 ${f1(-h*.5)} -24 ${f1(-h+40)} M8 0 Q10 ${f1(-h*.5)} 40 ${f1(-h+30)}" stroke="#5a4636" stroke-width="18" fill="none"/>${c}${fl}</g>`;
+}
+
+/* ---------- buildings ---------- */
+function windowAt(x,y,w,h){
+ let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#2c2a2b"/>`;
+ if(chance(.55))s+=`<rect class="lit" x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" fill="#ffd27a"/>`;
+ s+=`<rect x="${x-4}" y="${y-12}" width="${w+8}" height="8" fill="rgba(0,0,0,.22)"/>`;
+ const type=RI(0,3);
+ if(type===0){for(let i=1;i<5;i++)s+=`<rect x="${f1(x+i*w/5-1)}" y="${y}" width="2" height="${h}" fill="#3d3b39"/>`;}
+ else if(type===1){s+=`<rect x="${x-6}" y="${y-6}" width="${w+12}" height="${h+10}" fill="none" stroke="#4d4a46" stroke-width="3"/>`;for(let i=1;i<6;i++)s+=`<rect x="${f1(x-6+i*(w+12)/6)}" y="${y-6}" width="2" height="${h+10}" fill="#4d4a46"/>`;}
+ else if(type===2){s+=`<rect x="${x}" y="${y}" width="${w/2}" height="${h}" fill="${pick(['#4d7f9e','#8a5a3a','#6b8f5a'])}" opacity=".85"/>`;}
+ else {s+=`<path d="M${x} ${y} h${w} l-6 ${h*.55} h${-w+12}Z" fill="${pick(['#c8312b','#2f6fb5','#e9a23b','#3b8a5a'])}" opacity=".9"/>`;}
+ return s;
+}
+function building(x,w,o){
+ const floors=o.floors, col=o.col, gh=210, fh=170, top=BASE-gh-floors*fh-24;
+ let s=`<rect x="${x}" y="${top}" width="${w}" height="${BASE-top}" fill="${col}"/>`;
+ // weathering: darker base of each floor, monsoon streaks
+ for(let f=0;f<floors;f++){const fy=BASE-gh-(f+1)*fh;s+=`<rect x="${x}" y="${fy}" width="${w}" height="${fh}" fill="url(#gStain)"/><rect x="${x-6}" y="${fy+fh-10}" width="${w+12}" height="10" fill="rgba(0,0,0,.14)"/>`;}
+ for(let i=0;i<RI(2,5);i++)s+=`<rect x="${f1(x+R(5,w-20))}" y="${top+20}" width="${f1(R(6,18))}" height="${f1(R(100,300))}" fill="rgba(40,30,20,.07)"/>`;
+ s+=`<rect x="${x-4}" y="${top}" width="${w+8}" height="24" fill="rgba(0,0,0,.12)"/>`;
+ // water tank and dish on the roof
+ if(chance(.75)){const tx=x+R(20,w-80);s+=`<rect x="${f1(tx)}" y="${top-62}" width="58" height="62" rx="8" fill="#1e1f22"/><ellipse cx="${f1(tx+29)}" cy="${top-62}" rx="29" ry="7" fill="#33353a"/><g fill="#26282c"><rect x="${f1(tx+3)}" y="${top-44}" width="52" height="3"/><rect x="${f1(tx+3)}" y="${top-24}" width="52" height="3"/></g>`;}
+ if(chance(.4)){const dx=x+R(10,w-40);s+=`<path d="M${f1(dx)} ${top} v-30" stroke="#555" stroke-width="3"/><ellipse cx="${f1(dx+8)}" cy="${top-36}" rx="16" ry="12" fill="#d9d9d4" transform="rotate(-25 ${f1(dx+8)} ${top-36})"/>`;}
+ // upper floors
+ for(let f=0;f<floors;f++){
+  const fy=BASE-gh-(f+1)*fh, n=Math.max(1,Math.floor((w-30)/115)), gap=(w-n*62)/(n+1);
+  const bal=chance(.35);
+  for(let i=0;i<n;i++){const wx=x+gap+i*(62+gap);s+=windowAt(f1(wx),fy+44,62,86);
+   if(chance(.18))s+=`<rect x="${f1(wx+64)}" y="${fy+70}" width="34" height="24" fill="#e7e5df"/><g fill="#9a9a96"><rect x="${f1(wx+68)}" y="${fy+74}" width="26" height="2"/><rect x="${f1(wx+68)}" y="${fy+80}" width="26" height="2"/><rect x="${f1(wx+68)}" y="${fy+86}" width="26" height="2"/></g>`;
+   if(chance(.2))s+=`<rect x="${f1(wx+6)}" y="${fy+120}" width="18" height="14" fill="#a5532e"/><circle cx="${f1(wx+15)}" cy="${fy+114}" r="10" fill="#3d7d43"/>`;}
+  if(bal){s+=`<rect x="${x+8}" y="${fy+130}" width="${w-16}" height="8" fill="rgba(0,0,0,.25)"/><g stroke="#3d3b39" stroke-width="2">`;for(let bx=x+14;bx<x+w-12;bx+=12)s+=`<path d="M${bx} ${fy+98} v32"/>`;s+=`</g><rect x="${x+8}" y="${fy+96}" width="${w-16}" height="4" fill="#3d3b39"/>`;}
+  if(chance(.4)){const y0=fy+36;s+=`<path d="M${x+10} ${y0} Q${f1(x+w/2)} ${y0+14} ${x+w-10} ${y0}" stroke="#555" stroke-width="1.5" fill="none"/>`;
+   for(let i=0;i<RI(3,6);i++){const cx=x+20+R(0,w-60);s+=`<rect x="${f1(cx)}" y="${y0+5}" width="${f1(R(16,30))}" height="${f1(R(26,46))}" fill="${pick(CLOTH)}"/>`;}}
+ }
+ // ground floor shop
+ const gy=BASE-gh, sc=o.sign||pick(SIGNS);
+ s+=`<rect x="${x+12}" y="${gy+70}" width="${w-24}" height="${gh-70}" fill="#1f1c1b"/>`;
+ if(o.garage){s+=`<rect x="${x+12}" y="${gy+70}" width="${w-24}" height="${gh-70}" fill="#2a2724"/><rect class="lit" x="${x+12}" y="${gy+70}" width="${w-24}" height="${gh-70}" fill="#ffc96b" opacity=".5"/>`;
+  s+=`<g fill="#55514c">`;for(let i=0;i<4;i++)s+=`<rect x="${x+30+i*40}" y="${gy+120}" width="26" height="6"/>`;s+=`</g><circle cx="${x+w-60}" cy="${BASE-40}" r="26" fill="#1a1b1e"/><circle cx="${x+w-60}" cy="${BASE-40}" r="10" fill="#9aa1a8"/>`;}
+ else {for(let r=0;r<3;r++){const ry=gy+92+r*36;s+=`<rect x="${x+22}" y="${ry+22}" width="${w-44}" height="4" fill="#5a4a3a"/>`;for(let px=x+26;px<x+w-40;px+=R(14,24))s+=`<rect x="${f1(px)}" y="${f1(ry+R(2,8))}" width="${f1(R(8,14))}" height="${f1(R(12,20))}" fill="${pick(CLOTH)}" opacity=".85"/>`;}
+  s+=`<rect class="lit" x="${x+12}" y="${gy+70}" width="${w-24}" height="${gh-70}" fill="#ffd27a" opacity=".35"/>`;}
+ // half-rolled shutter
+ s+=`<rect x="${x+12}" y="${gy+62}" width="${w-24}" height="26" fill="#8d9096"/>`;for(let i=0;i<5;i++)s+=`<rect x="${x+12}" y="${gy+64+i*5}" width="${w-24}" height="1.5" fill="#6b6e73"/>`;
+ // awning
+ const aw=pick(['#2f6fb5','#1d7a6a','#c8312b','#3d3b39','stripe']);
+ s+=aw==='stripe'?`<path d="M${x+4} ${gy+50} h${w-8} l18 40 h${-w-28}Z" fill="url(#pStripe)"/>`:`<path d="M${x+4} ${gy+50} h${w-8} l18 40 h${-w-28}Z" fill="${aw}"/><path d="M${x-14} ${gy+86} h${w+28}" stroke="rgba(0,0,0,.25)" stroke-width="5"/>`;
+ // signboard
+ const name=o.name||'', sub=o.sub||'';
+ if(name){const bw=w-20, fs=Math.min(34,bw/(name.length*.62));
+  s+=`<rect x="${x+10}" y="${gy-4}" width="${bw}" height="54" rx="3" fill="${sc[0]}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>`+
+   `<text x="${f1(x+w/2)}" y="${gy+25}" text-anchor="middle" class="sgn" font-size="${f1(fs)}" fill="${sc[1]}">${name}</text>`+
+   (sub?`<text x="${f1(x+w/2)}" y="${gy+43}" text-anchor="middle" class="sgs" font-size="${f1(Math.min(13,bw/(sub.length*.6)))}" fill="${sc[1]}" opacity=".9">${sub}</text>`:'');
+ }
+ return s;
+}
+
+/* ---------- street-level furniture ---------- */
+function pole(x,lamp){
+ let s=`<rect x="${x-5}" y="130" width="10" height="${KERB-130}" fill="#3a3c40"/><rect x="${x-26}" y="150" width="52" height="7" fill="#3a3c40"/><g fill="#d9d4c8"><rect x="${x-24}" y="142" width="6" height="10"/><rect x="${x+18}" y="142" width="6" height="10"/></g>`;
+ s+=`<g fill="#f2c230"><rect x="${x-5}" y="${KERB-120}" width="10" height="16"/><rect x="${x-5}" y="${KERB-88}" width="10" height="16"/></g><rect x="${x-5}" y="${KERB-104}" width="10" height="16" fill="#1d1e24"/>`;
+ if(lamp){s+=`<path d="M${x} 240 Q${x} 200 ${x+60} 196 L${x+110} 196" stroke="#3a3c40" stroke-width="7" fill="none"/><path d="M${x+92} 192 h46 l-8 16 h-30Z" fill="#2b2d31"/>`+
+  `<circle class="glow" cx="${x+115}" cy="212" r="70" fill="url(#gLamp)"/><path class="glow" d="M${x+98} 210 L${x+132} 210 L${x+260} ${GROUND+40} L${x-30} ${GROUND+40}Z" fill="url(#gCone)"/>`;}
+ return s;
+}
+function wires(x1,x2){
+ let s='';const n=RI(3,6);
+ for(let i=0;i<n;i++){const y=150+R(-6,10)+i*6;s+=`<path d="M${x1} ${f1(y)} Q${f1((x1+x2)/2)} ${f1(y+R(40,95))} ${x2} ${f1(y+R(-4,4))}" stroke="#1b1b1d" stroke-width="${f1(R(1.4,2.6))}" fill="none" opacity=".85"/>`;}
+ if(chance(.5)){const mx=(x1+x2)/2+R(-80,80);s+=`<path d="M${f1(mx)} 200 q-10 30 4 52" stroke="#1b1b1d" stroke-width="2" fill="none"/>`;}
+ return s;
+}
+function milestone(x,k,label){
+ const [top,num]=label;
+ return `<g transform="translate(${x} ${KERB+6})"><ellipse cx="0" cy="2" rx="52" ry="8" fill="rgba(0,0,0,.25)"/>
+ <path d="M-44 0 V-108 Q-44 -158 0 -160 Q44 -158 44 -108 V0Z" fill="#f6f3ea" stroke="#c9c3b4" stroke-width="2"/>
+ <path d="M-44 -108 Q-44 -158 0 -160 Q44 -158 44 -108Z" fill="${k===NSTOP-1?'#e0533d':'#f2c230'}"/>
+ <text x="0" y="-118" text-anchor="middle" class="sgn" font-size="${top.length>5?13:17}" fill="#1d1e24">${top}</text>
+ <text x="0" y="-48" text-anchor="middle" class="msn" font-size="${num.length>2?30:44}" fill="#1d1e24">${num}</text>
+ <rect x="-44" y="-12" width="88" height="12" fill="#e4dfd2"/></g>`;
+}
+function finishGate(x){
+ let s=`<g transform="translate(${x} 0)">`;
+ s+=`<rect x="-330" y="240" width="34" height="${KERB-240}" fill="#c8312b"/><rect x="300" y="240" width="34" height="${GROUND-240}" fill="#c8312b"/>`;
+ s+=`<path d="M-340 240 Q0 170 344 240 L344 300 Q0 230 -340 300Z" fill="#f2c230"/>`;
+ s+=`<path id="arcT" d="M-300 266 Q0 200 300 266" fill="none"/><text class="sgn" font-size="30" fill="#7a1410"><textPath href="#arcT" startOffset="50%" text-anchor="middle">FINAL DEMO · E720 · 15 DEC</textPath></text>`;
+ for(let i=0;i<34;i++){const gx=-320+i*20,gy=300-Math.sin((i/33)*Math.PI)*60;
+  s+=`<circle cx="${gx}" cy="${f1(gy+6)}" r="8" fill="${i%2?'#f08c2e':'#f2c230'}"/>`;
+  if(i%3===0){for(let j=1;j<6;j++)s+=`<circle cx="${gx}" cy="${f1(gy+6+j*13)}" r="6.5" fill="${j%2?'#f08c2e':'#f6b93b'}"/>`;}}
+ for(let i=0;i<26;i++){const lx=-300+i*24;s+=`<circle class="glow" cx="${lx}" cy="${f1(330-Math.sin((i/25)*Math.PI)*50)}" r="5" fill="#fff3b0"/>`;}
+ s+='</g>';return s;
+}
+
+/* ---------- layers ---------- */
+function streetLayer(){
+ const items=[];const add=(x,s,z=1)=>items.push({x,s,z});
+ // road, footpath and kerb laid in chunks so nothing is wider than needed
+ for(let x=0;x<STREET_LEN;x+=1000){
+  add(x,`<rect x="${x}" y="${BASE}" width="1001" height="${KERB-BASE}" fill="url(#pPave)"/>`+
+   `<rect x="${x}" y="${ROAD}" width="1001" height="${1000-ROAD}" fill="url(#pAsph)"/><rect x="${x}" y="${ROAD}" width="1001" height="${1000-ROAD}" fill="url(#gRoad)"/>`,0);
+  let k='';for(let kx=x;kx<x+1000;kx+=60)k+=`<rect x="${kx}" y="${KERB}" width="30" height="20" fill="#f2c230"/><rect x="${kx+30}" y="${KERB}" width="30" height="20" fill="#1d1e24"/>`;
+  add(x,k+`<rect x="${x}" y="${KERB}" width="1001" height="4" fill="rgba(255,255,255,.35)"/><rect x="${x}" y="${KERB+20}" width="1001" height="8" fill="rgba(0,0,0,.35)"/>`,0);
+  let d='';for(let dx=x;dx<x+1000;dx+=200)d+=`<rect x="${dx}" y="842" width="110" height="9" rx="2" fill="#f4f1e6" opacity=".82"/>`;add(x,d,0);
+ }
+ // buildings: a stop-shop at every stop, ordinary shops between
+ let x=-200;const stopX=k=>X0+k*D;
+ const stopB=[];for(let k=0;k<NSTOP;k++)stopB.push({x:stopX(k)+300,w:k===NSTOP-1?0:R(440,520),k});
+ let si=0;
+ while(x<STREET_LEN){
+  const nb=stopB[si];
+  if(nb&&x+120>nb.x-60){ // place the stop building
+   if(nb.w){const st=STOPSHOP[nb.k];add(nb.x,building(nb.x,nb.w,{floors:2,col:pick(WALLS),name:st.n,sub:st.s,sign:st.c,garage:st.garage}),1);}
+   x=nb.x+(nb.w||700)+R(30,90);si++;
+   if(nb.k===NSTOP-1){x+=400;}
+   continue;
+  }
+  const room=(nb?nb.x-60:STREET_LEN)-x; if(room<160){x+=room+1;continue;}
+  if(chance(.22)){ // a gap with a tree
+   const gw=Math.min(room,R(170,260));add(x,chance(.5)?palm(x+gw/2,BASE+10):gulmohar(x+gw/2,BASE+10),1);x+=gw;continue;}
+  const w=Math.min(room,R(260,460));if(w<200){x+=w;continue;}
+  const sh=pick(SHOPS);add(x,building(x,w,{floors:RI(1,3),col:pick(WALLS),name:sh[0],sub:sh[1]}),1);x+=w+R(0,40);
+ }
+ // poles, wires, lamps
+ const poles=[];for(let px=300;px<STREET_LEN;px+=R(560,760))poles.push(px);
+ poles.forEach((px,i)=>{add(px,pole(px,i%2===0),3);if(i)add(poles[i-1],wires(poles[i-1],px),3);});
+ // milestones, finish gate, end mat, stop extras
+ for(let k=0;k<NSTOP;k++){
+  const sx=stopX(k), lab=k===0?['START','0']:k===NSTOP-1?['DEC','15']:(()=>{const d=document.querySelectorAll('.stop')[k].dataset.d.split(' ');return [d[1].toUpperCase(),d[0]]})();
+  add(sx+470,milestone(sx+470,k,lab),4);
+  const st=STOPSHOP[k];
+  if(st.chai){add(sx+700,chaiCart(sx+700,KERB-4),4);add(sx+790,person(sx+790,KERB-2,{walk:false,still:1,type:'kurta'}),4);add(sx+600,person(sx+600,KERB-6,{walk:false,still:1,phone:1}),4);}
+  if(st.radio)add(sx+110,`<g transform="translate(${sx+180} 0)"><rect x="-6" y="-10" width="12" height="190" fill="#3a3c40"/><rect x="-200" y="-150" width="400" height="150" fill="#1d1e24"/><rect x="-192" y="-142" width="384" height="134" fill="#f08c2e"/><text x="0" y="-86" text-anchor="middle" class="sgn" font-size="56" fill="#1d1e24">TUK-TUK FM</text><text x="0" y="-36" text-anchor="middle" class="sgn" font-size="40" fill="#fff7e6">98.3</text><text x="0" y="-16" text-anchor="middle" class="sgs" font-size="14" fill="#1d1e24">THE RADIO THAT DRIVES ITSELF</text></g>`,1);
+  if(st.stand){for(let j=0;j<2;j++)add(sx-420+j*150,scooter(sx-420+j*150,KERB-2,1),4);}
+  if(st.finish){add(sx,finishGate(sx+40),5);add(sx,`<path d="M${sx-330} ${GROUND+30} L${sx-250} 870 L${sx+420} 870 L${sx+500} ${GROUND+30}Z" fill="#8f9194"/><path d="M${sx-330} ${GROUND+30} L${sx-250} 870 L${sx+420} 870 L${sx+500} ${GROUND+30}Z" fill="url(#pAsph)" opacity=".25"/>`,0);}
+  if(k===11)add(sx,`<ellipse cx="${sx-200}" cy="905" rx="160" ry="14" fill="#9fb3c4" opacity=".55"/><ellipse cx="${sx+260}" cy="960" rx="120" ry="10" fill="#9fb3c4" opacity=".5"/>`,0);
+ }
+ // people and carts along the footpath, kept clear of each stop's milestone
+ for(let px=400;px<STREET_LEN-600;px+=R(140,300)){
+  const rel=(px-X0)%D, near=rel>-420&&rel<560||rel>D-420; if(near&&px>X0-200)continue;
+  const r=rnd();
+  if(r<.06)add(px,vegCart(px,KERB-6),4);
+  else if(r<.1)add(px,scooter(px,KERB-2,chance(.5)?1:-1),4);
+  else if(r<.2){add(px,person(px,KERB-10,{kid:1}),4);add(px+40,person(px+40,KERB-8,{kid:1}),4);}
+  else add(px,person(px,KERB-R(4,30)),4);
+ }
+ return items;
+}
+function midLayer(len){
+ const items=[];let x=-300;
+ while(x<len){const w=R(180,320),fl=RI(4,9),h=fl*62,top=BASE-30-h,col=pick(['#c9c3b2','#b8bfc4','#d2bfa8','#aebfb5','#c8b4b4','#bcc7d1']);
+  let s=`<rect x="${f1(x)}" y="${f1(top)}" width="${f1(w)}" height="${f1(h+40)}" fill="${col}"/><rect x="${f1(x)}" y="${f1(top)}" width="${f1(w*.12)}" height="${f1(h+40)}" fill="rgba(0,0,0,.08)"/>`;
+  const cols=Math.floor(w/44);for(let f=0;f<fl;f++)for(let c=0;c<cols;c++){const wx=x+14+c*(w-20)/cols,wy=top+16+f*62;
+   if(chance(.5))s+=`<rect x="${f1(wx)}" y="${f1(wy)}" width="22" height="30" fill="#6f7478" opacity=".28"/>`;if(chance(.3))s+=`<rect class="lit" x="${f1(wx)}" y="${f1(wy)}" width="22" height="30" fill="#ffd27a"/>`;}
+  if(chance(.6))s+=`<rect x="${f1(x+R(10,w-60))}" y="${f1(top-40)}" width="44" height="40" rx="6" fill="#3a3b3f"/>`;
+  if(chance(.12)){const bx=x+20;s+=`<rect x="${f1(bx+20)}" y="${f1(top-130)}" width="6" height="130" fill="#555"/><rect x="${f1(bx+w-60)}" y="${f1(top-130)}" width="6" height="130" fill="#555"/><rect x="${f1(bx)}" y="${f1(top-240)}" width="${f1(w-40)}" height="120" fill="${pick(['#c8312b','#1f4fa0','#f2c230','#2f7d4b'])}"/><rect x="${f1(bx+14)}" y="${f1(top-226)}" width="${f1(w-68)}" height="12" fill="rgba(255,255,255,.6)"/><rect x="${f1(bx+14)}" y="${f1(top-204)}" width="${f1((w-68)*.6)}" height="10" fill="rgba(255,255,255,.45)"/>`;}
+  items.push({x,s,z:1});x+=w+R(-20,30);}
+ return items;
+}
+function farLayer(len){
+ const items=[];let x=-300;
+ while(x<len){const w=R(120,260),h=R(260,620),top=BASE-h;let s=`<rect x="${f1(x)}" y="${f1(top)}" width="${f1(w)}" height="${f1(h)}" fill="${pick(['#aab3bc','#b4bcc4','#a3adb8','#bac0c4'])}"/>`;
+  for(let i=0;i<RI(4,14);i++)s+=`<rect class="lit" x="${f1(x+R(8,w-14))}" y="${f1(top+R(10,h-40))}" width="7" height="9" fill="#ffe2a0"/>`;
+  if(chance(.12)){const cx=x+w/2;s+=`<path d="M${f1(cx)} ${f1(top)} v-160 M${f1(cx-120)} ${f1(top-150)} h220 M${f1(cx)} ${f1(top-160)} l-120 10 M${f1(cx)} ${f1(top-160)} l100 10 M${f1(cx-100)} ${f1(top-150)} v60" stroke="#8d97a2" stroke-width="5" fill="none"/>`;}
+  items.push({x,s,z:1});x+=w+R(-40,20);}
+ return items;
+}
+
+/* ---------- build into chunked SVGs ---------- */
+const CH=2400;
+function chunked(items,len,parent){
+ const n=Math.ceil((len+600)/CH)+1, buckets=[...Array(n)].map(()=>[]);
+ items.sort((a,b)=>a.z-b.z);
+ items.forEach(it=>{const b=Math.max(0,Math.min(n-1,Math.floor((it.x+300)/CH)));buckets[b].push(it.s)});
+ const els=[];
+ buckets.forEach((b,i)=>{const x0=i*CH-300;const svg=`<svg class="chunk" viewBox="${x0} 0 ${CH} 1000" style="--x:${x0}" preserveAspectRatio="xMinYMin meet" overflow="visible">${b.join('')}</svg>`;parent.insertAdjacentHTML('beforeend',svg);});
+ return [...parent.children].map(el=>({el,x:+el.style.getPropertyValue('--x')}));
+}
+return {streetLayer,midLayer,farLayer,chunked,D,X0,NSTOP,GROUND,STREET_LEN,CH};
+})();
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const secs=[...document.querySelectorAll('.stop')],N=secs.length;
+$('snap').innerHTML='<i></i>'.repeat(N);
+const {D,X0,GROUND,STREET_LEN}=WORLD;
+
+/* build the world once */
+const street=WORLD.chunked(WORLD.streetLayer(),STREET_LEN,$('street'));
+const FM=.45,FF=.16;
+const mid=WORLD.chunked(WORLD.midLayer(STREET_LEN*FM+4000),STREET_LEN*FM+4000,$('mid'));
+const far=WORLD.chunked(WORLD.farLayer(STREET_LEN*FF+4000),STREET_LEN*FF+4000,$('far'));
+const birds=$('birds');birds.innerHTML=[0,1,2,3,4].map(i=>`<i style="top:${10+i*14}%;animation-duration:${38+i*9}s;animation-delay:-${i*11}s;transform:scale(${.7+i*.1})"></i>`).join('');
+
+/* robot */
+const tuk=$('tuk'),parts=[...tuk.querySelectorAll('.L')],wheels=[...tuk.querySelectorAll('.wheel')].map(w=>({g:w.querySelector('.spin'),cx:w.dataset.cx,cy:w.dataset.cy,r:w.dataset.cx==='250'?88:54}));
+const lvOf=secs.map(s=>+s.dataset.l||1);
+
+/* menu */
+const menu=$('menu');
+menu.innerHTML=secs.map((s,i)=>`<button type="button" data-i="${i}"><span>${s.dataset.d}</span>${s.dataset.n}</button>`).join('');
+menu.addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);menu.classList.remove('on')}});
+$('count').addEventListener('click',()=>menu.classList.toggle('on'));
+
+/* photos on the robot's screen */
+const PH=secs.map(s=>(s.dataset.ph||'').split(';').filter(Boolean).map(x=>{const [f,c]=x.split('|');return {f,c}}));
+const glass=$('glass'),dots=$('dots'),scap=$('scap'),scr=$('scr');
+let phI=0,phS=-1;
+function showPh(){const L=PH[phS]||[];if(!L.length)return;phI=(phI+L.length)%L.length;
+ [...glass.children].forEach((im,j)=>im.classList.toggle('on',j===phI));
+ [...dots.children].forEach((d,j)=>d.classList.toggle('on',j===phI));
+ scap.textContent=L[phI].c;}
+function loadPh(i){if(phS===i)return;phS=i;phI=0;const L=PH[i];
+ glass.innerHTML=L.map(p=>`<img src="img/${p.f}.jpg" alt="">`).join('');
+ [...glass.children].forEach((im,j)=>im.alt=L[j].c);
+ dots.innerHTML=L.map(()=>'<i></i>').join('');showPh();}
+$('sp').addEventListener('click',()=>{phI--;showPh()});$('sn').addEventListener('click',()=>{phI++;showPh()});
+const lb=$('lb');
+function openLb(){const L=PH[phS];if(!L||!L.length)return;$('lbi').src=`img/${L[phI].f}.jpg`;$('lbi').alt=L[phI].c;$('lbc').textContent=L[phI].c;lb.showModal&&lb.showModal();}
+glass.addEventListener('click',openLb);glass.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLb()}});
+$('lbx').addEventListener('click',()=>lb.close());lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
+
+/* radio */
+const fm=$('fm');
+$('play').addEventListener('click',()=>{if(fm.paused){fm.play().then(()=>{$('play').textContent='Pause'}).catch(()=>{$('fmt').textContent='Audio could not start here.'})}else{fm.pause();$('play').textContent='Play the broadcast'}});
+fm.addEventListener('ended',()=>{$('play').textContent='Play the broadcast'});
+
+/* navigation */
+function go(i){i=clamp(i,0,N-1);scrollTo({top:i*innerHeight,behavior:reduce?'auto':'smooth'});}
+const cur=()=>Math.round(scrollY/innerHeight);
+$('prev').addEventListener('click',()=>go(cur()-1));$('next').addEventListener('click',()=>go(cur()+1));
+addEventListener('keydown',e=>{if(lb.open)return;
+ if(e.key==='ArrowRight'){e.preventDefault();go(cur()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur()-1)}
+ else if(e.key==='Escape')menu.classList.remove('on');});
+
+/* time of day along the drive: dawn, morning, noon, a monsoon squall, golden afternoon, sunset, evening */
+const K=[
+ {p:0,  t:'#5d6ea6',b:'#f6c39b',sun:'#ffd9a0',sx:.78,sy:.42,tc:'#ff9f7a',ta:.16,n:.55,r:0},
+ {p:2.5,t:'#7fb2e0',b:'#f3e6cc',sun:'#fff1c9',sx:.72,sy:.2,tc:'#ffffff',ta:0,n:0,r:0},
+ {p:8,  t:'#5fa3df',b:'#e4f0f2',sun:'#fffbe8',sx:.5,sy:.08,tc:'#ffffff',ta:0,n:0,r:0},
+ {p:10.3,t:'#8ba7bf',b:'#dfe5e4',sun:'#fffbe8',sx:.4,sy:.1,tc:'#ffffff',ta:0,n:0,r:0},
+ {p:11, t:'#5f6d7b',b:'#a9b3b8',sun:'#cfd6da',sx:.36,sy:.12,tc:'#56677a',ta:.3,n:.35,r:1},
+ {p:11.7,t:'#7c93a8',b:'#cfd3cf',sun:'#fff1c9',sx:.33,sy:.14,tc:'#8a9bb0',ta:.12,n:.1,r:.15},
+ {p:12.6,t:'#78aee0',b:'#f6e2b4',sun:'#ffe9a8',sx:.3,sy:.22,tc:'#ffcf8a',ta:.1,n:0,r:0},
+ {p:14.6,t:'#5b6aa8',b:'#f6a465',sun:'#ffb067',sx:.22,sy:.48,tc:'#ff9a5c',ta:.22,n:.35,r:0},
+ {p:16, t:'#1e2a52',b:'#c97a83',sun:'#ff8a5c',sx:.16,sy:.66,tc:'#2e3d80',ta:.42,n:1,r:0}];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mixc=(a,b,t)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`};
+function tod(p){let i=0;while(i<K.length-2&&p>K[i+1].p)i++;const a=K[i],b=K[i+1],t=clamp((p-a.p)/(b.p-a.p),0,1),e=t*t*(3-2*t),L=(k)=>a[k]+(b[k]-a[k])*e;
+ return {t:mixc(a.t,b.t,e),b:mixc(a.b,b.b,e),sun:mixc(a.sun,b.sun,e),tc:mixc(a.tc,b.tc,e),sx:L('sx'),sy:L('sy'),ta:L('ta'),n:L('n'),r:L('r')};}
+
+/* the drive */
+const scene=$('scene'),car=$('car'),sky=$('sky'),sun=$('sun'),tint=$('tint'),rain=$('rain'),haze1=$('haze1'),haze2=$('haze2');
+let last=-1,lastLv=-1;
+function place(list,layerEl,off,s,vw){
+ layerEl.style.transform=`translate3d(${(-off*s).toFixed(1)}px,${layerTop}px,0)`;
+ const lo=off-900,hi=off+vw/s+900;
+ list.forEach(c=>{const vis=c.x<hi&&c.x+WORLD.CH>lo;if(c.vis!==vis){c.el.style.display=vis?'':'none';c.vis=vis;}});
+}
+let layerTop=0,S=1;
+function layout(){
+ const vw=innerWidth,vh=innerHeight,port=vw<=vh;
+ S=port?Math.min(vh*.6/1000,vw/700):vh/1180;
+ layerTop=vh-1000*S;
+ const setChunks=list=>list.forEach(c=>{c.el.style.left=(c.x*S)+'px';c.el.style.width=(WORLD.CH*S)+'px';c.el.style.height=(1000*S)+'px';});
+ [street,mid,far].forEach(setChunks);
+ const cw=(port?620:880)*S;car.style.width=cw+'px';
+ haze1.style.top=(layerTop+300*S)+'px';haze1.style.height=(420*S)+'px';
+ haze2.style.top=(layerTop+250*S)+'px';haze2.style.height=(470*S)+'px';
+}
+function frame(){
+ const vw=innerWidth,vh=innerHeight,port=vw<=vh;
+ const p=clamp(scrollY/vh,0,N-1),i=Math.round(p),i0=Math.floor(p),f=p-i0,near=Math.abs(p-i);
+ /* the robot holds its place on screen; the street slides */
+ const carX=(port?.48:.6)*vw, carU=carX/S;
+ const off=X0+p*D-carU;
+ place(street,$('street'),off,S,vw);
+ place(mid,$('mid'),off*FM,S,vw);
+ place(far,$('far'),off*FF,S,vw);
+ const cw=(port?620:880)*S, ch=cw*.64;
+ const bob=near>.02&&!reduce?Math.sin(p*70)*1.6*S:0;
+ car.style.transform=`translate3d(${(carX-cw*.52).toFixed(1)}px,${(layerTop+(GROUND+8)*S-ch*(620/640)+bob).toFixed(1)}px,0)`;
+ const ang=(p*D)/(.88*70)*57.3;
+ wheels.forEach(w=>w.g.setAttribute('transform',`rotate(${(ang*(70/w.r)%360).toFixed(1)} ${w.cx} ${w.cy})`));
+ /* parts arrive mid-drive between stops */
+ const lv=f>.4?lvOf[Math.min(N-1,i0+1)]:lvOf[i0];
+ if(lv!==lastLv){lastLv=lv;parts.forEach(g=>g.classList.toggle('on',+g.dataset.l<=lv));}
+ /* light */
+ const T=tod(p);
+ sky.style.background=`linear-gradient(${T.t} 0%,${T.b} 70%)`;
+ sun.style.background=`radial-gradient(circle,${T.sun} 0 38%,transparent 70%)`;sun.style.left=(T.sx*vw)+'px';sun.style.top=(T.sy*vh)+'px';sun.style.opacity=1-T.r*.8;
+ haze1.style.background=`linear-gradient(transparent,${T.b} 85%)`;haze1.style.opacity=.55;
+ haze2.style.background=`linear-gradient(transparent,${T.b})`;haze2.style.opacity=.25;
+ tint.style.background=T.tc;tint.style.opacity=T.ta;
+ scene.style.setProperty('--night',T.n.toFixed(3));
+ rain.style.opacity=reduce?0:T.r*.85;
+ /* story card + screen */
+ const vis=clamp(1-(near-.06)*7,0,1);
+ secs.forEach((s,k)=>{const on=k===i;s.classList.toggle('on',on&&vis>0);s.style.opacity=on?vis:0;});
+ const hasPh=PH[i].length>0;
+ scr.classList.toggle('on',hasPh&&near<.08);
+ if(hasPh&&near<.3)loadPh(i);
+ if(i!==last){last=i;$('count').textContent=`${secs[i].dataset.n} · ${i+1} / ${N}`;
+  [...menu.children].forEach((b,k)=>b.style.fontWeight=k===i?650:'');
+  if(!fm.paused&&i!==10){fm.pause();$('play').textContent='Play the broadcast'}}
+ $('prog').style.width=(p/(N-1)*100)+'%';
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame()})};
+addEventListener('scroll',req,{passive:true});addEventListener('resize',()=>{layout();req()});
+layout();frame();
+}
+
+</script>
+</body>
+</html>

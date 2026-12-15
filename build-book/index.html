@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tuk-tuk build book</title>
+<meta name="claude:search" content="A build book for a small Raspberry Pi robot dressed as a blue tuk-tuk. Step through a realistic 3D model of the printed body kit, see every part sent to the print shop with its status, check what is still outstanding, and replay top-down simulations of three lane-following programs handling curves, shoves, junction turns and the end mat. Like a car configurator with a parts list and a driving simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, exact build book for one small robot, like a carmaker's spec and assembly guide.
+   IDEA the factory build sheet for a blue Bajaj-style tuk-tuk: model, parts list, open items, test-track replays.
+   PICTURE the studio-lit 3D model (Build), part thumbnails (Parts), and a top-down test track (Code sim).
+   COLOUR white studio, ink, PLA blue #1a3fd0 leads, road-line yellow #e9b500 marks anything outstanding; night #0b0f19.
+   TYPE Space Grotesk for titles and numbers, Inter for text.
+   LAYOUT one-screen app: slim top bar with four tabs; viewer left + side panel right, controls always inside the viewport; stacks under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f19);--bg2:light-dark(#f3f4f7,#121826);--ink:light-dark(#0d1220,#eef1f7);--mut:light-dark(#5b6375,#a2aabc);--line:light-dark(#e2e5ec,#242c3e);--blue:#1a3fd0;--blue-ink:light-dark(#1a3fd0,#8ea4ff);--blue-soft:light-dark(#e8edff,#18224a);--amber:#e9b500;--amber-soft:light-dark(#fff5d1,#3a3010);--amber-ink:light-dark(#7a5c00,#f5d36b);--red:light-dark(#c8231b,#ff7d74);--green:light-dark(#137a43,#6fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:20px;padding:0 max(2vw,16px);height:56px;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px/1 "Space Grotesk",sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--blue);display:grid;place-items:center}
+.brand i svg{width:18px;height:18px}
+.brand small{font:500 13px Inter;color:var(--mut);letter-spacing:0}
+nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav a{display:flex;align-items:center;gap:6px;padding:0 14px;height:40px;border-radius:9px;text-decoration:none;color:var(--mut);font-weight:600;font-size:14px;white-space:nowrap}
+nav a:hover{background:var(--bg2);color:var(--ink)}
+nav a[aria-current=page]{background:var(--blue-soft);color:var(--blue-ink)}
+nav a b{font:700 11px Inter;background:var(--amber);color:#2b2000;border-radius:10px;padding:1px 6px}
+main{flex:1;min-height:0;position:relative}
+.tab{position:absolute;inset:0;display:none}
+.tab.on{display:grid}
+:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:8px;min-height:34px;padding:0 12px;font-weight:600;font-size:13.5px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+h2{font:700 22px/1.15 "Space Grotesk",sans-serif;letter-spacing:-.015em;margin:0}
+h3{font:600 15px/1.3 Inter;margin:0}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 12px/1 Inter;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.chip.shop{background:var(--blue-soft);color:var(--blue-ink)}
+.chip.held{background:var(--amber-soft);color:var(--amber-ink)}
+.chip.ok{background:light-dark(#e3f5ea,#0f2a1b);color:var(--green)}
+.chip.bad{background:light-dark(#fde7e5,#3a1412);color:var(--red)}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+/* ---- Build tab ---- */
+#build{grid-template-columns:minmax(0,1fr) 380px}
+.stage{position:relative;background:#e9ebef;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#3b4252;font-weight:600}
+.ov{position:absolute;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ov.tl{left:14px;top:14px;right:14px}
+.pip{position:absolute;right:14px;top:62px;border:3px solid #fff;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none}
+.pip span{position:absolute;left:0;right:0;bottom:-26px;text-align:center;font:600 12px Inter;color:#0d1220}
+.g5ui{margin:10px 0 6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink)}
+.g5ui h4{margin:0 0 6px;font-size:13.5px}
+.g5ui .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.g5ui .row button{all:unset;cursor:pointer;font:600 12.5px Inter;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.g5ui .row button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.g5ui .read{font-size:13px;margin:6px 0;color:var(--ink)}
+.g5ui ol{margin:6px 0 0 18px;padding:0;font-size:13px;color:var(--ink)}
+.g5ui ol li{border:0;margin:0 0 4px}
+.g5ui input[type=range]{width:100%}
+.ov .seg{background:rgba(255,255,255,.9);backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ov .seg button{color:#4a5263}.ov .seg button[aria-pressed=true]{background:#0d1220;color:#fff}
+.exp{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:10px;padding:0 12px;min-height:40px;font-weight:600;font-size:13.5px;color:#4a5263;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input[type=range]{accent-color:var(--blue);width:130px}
+.stepbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-radius:14px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.14);color:#0d1220;max-width:calc(100% - 28px)}
+.stepbar .btn{background:#fff;border-color:#d9dce3;color:#0d1220}
+.stepbar .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.stepbar span{font:600 13.5px Inter;white-space:nowrap;padding:0 4px;font-variant-numeric:tabular-nums}
+.hint{position:absolute;right:14px;bottom:20px;font-size:12.5px;color:#5b6375}
+.side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.side .scroll{overflow:auto;flex:1;min-height:0;padding:18px 18px 8px}
+.steps{list-style:none;margin:12px 0 0;padding:0;counter-reset:s}
+.steps li{border-top:1px solid var(--line)}
+.steps button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;gap:8px;width:100%;padding:9px 4px;cursor:pointer;border-radius:8px}
+.steps button:hover{background:var(--bg2)}
+.steps .n{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:600 12px Inter;color:var(--mut)}
+.steps li.done .n{background:var(--blue);border-color:var(--blue);color:#fff}
+.steps li.cur .n{border-color:var(--blue-ink);color:var(--blue-ink);box-shadow:0 0 0 3px var(--blue-soft)}
+.steps .t{font-weight:600;font-size:14px;align-self:center}
+.steps li.cur .t{color:var(--blue-ink)}
+.steps .body{grid-column:2;font-size:13.5px;color:var(--mut);display:none;padding-bottom:4px}
+.steps li.cur .body{display:block}
+.steps .body p{margin:4px 0 8px;color:var(--ink)}
+.adds{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+.adds button{all:unset;cursor:pointer;font:600 12px Inter;padding:4px 8px;border-radius:6px;background:var(--bg2);color:var(--ink)}
+.adds button.held{background:var(--amber-soft);color:var(--amber-ink)}
+.adds button:hover{outline:1px solid var(--mut)}
+.card{border-top:1px solid var(--line);padding:14px 18px 16px;background:var(--bg2);flex:none}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;font-size:13px}
+.card dt{color:var(--mut)}.card dd{margin:0;font-variant-numeric:tabular-nums}
+/* ---- Parts tab ---- */
+#parts,#todo{overflow:auto;display:none}
+#parts.on,#todo.on{display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 48px}
+.head{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mut);max-width:62ch}
+.figs{display:flex;gap:28px;flex-wrap:wrap}
+.figs div{display:flex;flex-direction:column}
+.figs b{font:700 28px/1 "Space Grotesk",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.figs span{font-size:12.5px;color:var(--mut);margin-top:4px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+.grp{margin-top:18px}
+.grp h3{font:600 13px Inter;color:var(--mut);margin:0 0 8px;display:flex;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.pc{display:grid;grid-template-columns:84px 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);cursor:pointer;text-align:left}
+.pc:hover{border-color:var(--mut)}
+.pc.held{border-color:color-mix(in srgb,var(--amber) 60%,var(--line));background:color-mix(in srgb,var(--amber-soft) 50%,var(--bg))}
+.pc .th{width:84px;height:72px;border-radius:8px;background:linear-gradient(#f4f5f8,#e4e7ec);display:grid;place-items:center;overflow:hidden}
+.pc .th img{width:100%;height:100%;object-fit:contain}
+.pc .code{font:700 13px "Space Grotesk";color:var(--blue-ink)}
+.pc.held .code{color:var(--amber-ink)}
+.pc h4{margin:1px 0 4px;font:600 14px/1.25 Inter}
+.pc .meta{font-size:12.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 10px}
+.pc .meta span{white-space:nowrap}
+/* ---- To do tab ---- */
+.tline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:6px 0 26px;border-top:3px solid var(--line);position:relative}
+.tline div{padding:12px 12px 0 0;position:relative}
+.tline div::before{content:"";position:absolute;top:-9px;left:0;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.tline div.now::before{border-color:var(--blue);background:var(--blue)}
+.tline b{display:block;font:700 15px "Space Grotesk"}
+.tline span{font-size:13px;color:var(--mut)}
+.todo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ti{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.ti.hot{border-color:color-mix(in srgb,var(--amber) 70%,var(--line));background:color-mix(in srgb,var(--amber-soft) 45%,var(--bg))}
+.ti header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:6px}
+.ti p{margin:4px 0;font-size:14px}
+.ti ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.ti li{margin:2px 0}
+.sec{margin:28px 0 10px}
+/* ---- Sim tab ---- */
+#sim{grid-template-columns:minmax(0,1fr) 380px}
+.track{position:relative;background:#5f7a45;overflow:hidden}
+.track canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.hud div{background:rgba(13,18,32,.82);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;line-height:1.2;backdrop-filter:blur(6px)}
+.hud b{display:block;font:700 17px "Space Grotesk";font-variant-numeric:tabular-nums;white-space:nowrap}
+.said{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:#0d1220;border-radius:20px;padding:8px 16px;font-weight:600;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:min(460px,calc(100% - 28px));text-align:center;opacity:0;transition:opacity .25s}
+.said.on{opacity:1}
+.play{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.94);border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);color:#0d1220}
+.play .btn{background:#fff;border-color:#d9dce3;color:#0d1220;flex:none}
+.play .btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.scrub{flex:1;position:relative;height:40px}
+.scrub canvas{position:absolute;left:0;right:0;top:8px;height:10px;width:100%;border-radius:5px}
+.scrub input{position:absolute;inset:0;width:100%;margin:0;opacity:1;background:none;accent-color:#0d1220}
+.play .tm{font:600 13px Inter;font-variant-numeric:tabular-nums;white-space:nowrap;width:76px;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.scen button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scen button:hover{border-color:var(--mut)}
+.scen button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-ink)}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.cmp td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+.cmp td:first-child{font-weight:700;width:84px;font-family:"Space Grotesk"}
+.cmp tr.cur td{color:var(--blue-ink)}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+.log li{display:grid;grid-template-columns:46px 1fr;gap:6px;padding:4px 0;color:var(--mut)}
+.log li.past{color:var(--ink)}
+.log li span{font-variant-numeric:tabular-nums}
+.lbl{font:600 12.5px Inter;color:var(--mut);margin:18px 0 6px}
+.lbl:first-child{margin-top:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--blue)}
+@media (max-width:1100px){#build,#sim{grid-template-columns:minmax(0,1fr) 330px}}
+@media (max-width:900px){
+ body{overflow:auto;height:auto}html{height:auto}
+ main{flex:none}
+ .tab{position:static}
+ .tab.on{display:block}
+ .stage,.track{height:62vh;min-height:380px}
+ .side{border-left:0;border-top:1px solid var(--line)}
+ .side .scroll{overflow:visible}
+ .todo{grid-template-columns:minmax(0,1fr)}
+ .brand small{display:none}
+ .hint{display:none}
+}
+@media (max-width:600px){
+ .top{height:auto;flex-wrap:wrap;padding-block:10px;gap:8px}
+ nav{margin-left:0;width:100%}
+ nav a{padding:0 10px}
+ .tline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+ .stepbar{left:14px;right:14px;transform:none;justify-content:space-between}
+ .stepbar span{display:none}
+ .play .tm{display:none}
+ .exp{display:none}
+}
+</style></head><body>
+<header class="top">
+ <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 15V9.5C4 7 6 5 8.5 5H17l3 5v5"/><path d="M3 15h18"/><circle cx="7" cy="17.5" r="2" fill="#fff"/><circle cx="17" cy="17.5" r="2" fill="#fff"/></svg></i>Tuk-tuk build book <small>Final demo Tue 15 Dec</small></div>
+ <nav aria-label="Sections">
+  <a href="#build" data-t="build">3D build</a>
+  <a href="#parts" data-t="parts">Print order</a>
+  <a href="#todo" data-t="todo">Still to do <b id="todoN">5</b></a>
+  <a href="#sim" data-t="sim">Code sim</a>
+ </nav>
+</header>
+<main>
+<!-- ============ BUILD ============ -->
+<section class="tab" id="build" aria-label="3D build">
+ <div class="stage" id="stage">
+  <canvas id="c" aria-label="3D model of the robot with its printed tuk-tuk body"></canvas>
+  <div class="load" id="load">Loading the 3D parts… 0.0 MB</div><script>setTimeout(()=>{if(!window.B3){const l=document.getElementById("load");if(l)l.textContent="The 3D viewer could not start here (it needs WebGL and the three.js library). The other tabs still work."}},12000)</script>
+  <div class="ov tl">
+   <div class="seg" role="group" aria-label="View">
+    <button data-v="build" aria-pressed="true">Step by step</button><button data-v="final" aria-pressed="false">Finished</button><button data-v="today" aria-pressed="false">Robot today</button>
+   </div>
+   <label class="exp">Explode <input id="ex" type="range" min="0" max="100" value="0"></label>
+  </div>
+  <div class="stepbar" id="stepbar">
+   <button class="btn" id="prev" aria-label="Previous step">‹ Back</button>
+   <span id="stepn">Step 0 of 10</span>
+   <button class="btn pri" id="next" aria-label="Next step">Next ›</button>
+  </div>
+  <div class="pip" id="pip" hidden><span>What the front camera sees</span></div>
+  <div class="hint" id="hint">Drag to orbit · scroll to zoom · click a part</div>
+ </div>
+ <aside class="side">
+  <div class="scroll">
+   <h2>Assembly, step by step</h2>
+   <p class="small mut" style="margin:6px 0 0">Built from your 7–8 Dec photos and measurements. Arrow keys also step. Parts not ordered yet are shown pale.</p>
+   <ol class="steps" id="steps"></ol>
+  </div>
+  <div class="card" id="card"><h3>Click any part</h3><p class="small mut" style="margin:4px 0 0">Its code, quantity, print time and order status show here.</p></div>
+ </aside>
+</section>
+<!-- ============ PARTS ============ -->
+<section class="tab" id="parts" aria-label="Print order">
+ <div class="wrap">
+  <div class="head">
+   <div><h2>41 files are at the print shop, due Wed 9 Dec</h2>
+   <p>GrabCAD order 173330 “droid_update_1” at the EIH, all in one PLA blue, units in mm, quantities checked on 8 Dec. One part, the camera-ribbon pillar, is held until two measurements come in.</p></div>
+   <div class="figs" id="figs"></div>
+  </div>
+  <div class="filters">
+   <div class="seg" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All 44 files</button><button data-f="shop" aria-pressed="false">At the shop</button><button data-f="held" aria-pressed="false">Held</button></div>
+   <span class="small mut">Click a part to see it on the model. Spares are extra copies of small parts that crack or get lost.</span>
+  </div>
+  <div id="plist"></div>
+ </div>
+</section>
+<!-- ============ TO DO ============ -->
+<section class="tab" id="todo" aria-label="Still to do">
+ <div class="wrap">
+  <div class="head"><div><h2>What is still outstanding</h2><p>Everything that is not finished yet, body and code, in the order it unblocks the demo. As of Tue 8 Dec.</p></div></div>
+  <div class="tline">
+   <div class="now"><b>Tue 8 Dec</b><span>Order submitted, 41 files. Code done in the simulator.</span></div>
+   <div><b>Wed 9 Dec</b><span>Prints due. Lab: sound, screen, cameras, first code run on the Pi.</span></div>
+   <div><b>Thu 10 Dec</b><span>Practice run: lighting presets and fault tests.</span></div>
+   <div><b>Tue 15 Dec</b><span>Final demo, 5 stations.</span></div>
+  </div>
+  <div class="todo" id="todolist"></div>
+ </div>
+</section>
+<!-- ============ SIM ============ -->
+<section class="tab" id="sim" aria-label="Code simulation">
+ <div class="track" id="track">
+  <canvas id="sc" aria-label="Top-down replay of the robot driving"></canvas>
+  <div class="hud" id="hud"></div>
+  <div class="said" id="said"></div>
+  <div class="play">
+   <button class="btn pri" id="pp" aria-label="Play">▶ Play</button>
+   <button class="btn" id="rate" aria-label="Playback speed">1×</button>
+   <div class="scrub"><canvas id="band"></canvas><input type="range" id="scr" min="0" max="1000" value="0" aria-label="Time"></div>
+   <span class="tm" id="tm">0.0 s</span>
+  </div>
+ </div>
+ <aside class="side">
+  <div class="scroll">
+   <h2>Your final code, replayed</h2>
+   <p class="small mut" style="margin:6px 0 0">Each run is the real <code>final_code</code> program (perception, steering, recovery, junctions, speech) driving the course simulator from <code>tests/sim.py</code>. The simulator's motors and camera are guesses, so compare the builds with each other, not with the floor.</p>
+   <div class="lbl">Build</div>
+   <div class="seg" role="group" aria-label="Build" id="meth"><button data-m="BANDS" aria-pressed="true">BANDS</button><button data-m="PURSUIT" aria-pressed="false">PURSUIT</button><button data-m="TRACKER" aria-pressed="false">TRACKER</button></div>
+   <p class="small mut" id="mdesc" style="margin:8px 0 0"></p>
+   <div class="lbl">Test</div>
+   <div class="scen" id="scen"></div>
+   <label class="chk"><input type="checkbox" id="ghosts" checked> Show the other two builds' paths</label>
+   <div class="lbl">Result for this test</div>
+   <table class="cmp" id="cmp"></table>
+   <div class="lbl">What the robot said</div>
+   <ul class="log" id="log"></ul>
+   <div class="lbl">Modes</div>
+   <div class="legend" id="legend"></div>
+  </div>
+ </aside>
+</section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>window.PARTS=[{"code": "P1", "id": "P1_rear_foot_x2", "name": "Rear foot", "need": 2, "spare": 1, "qty": 3, "bed": "21 × 22 × 24", "h": 1.2, "g": 11.0, "group": "Roof", "note": "", "held": false, "file": "P1_rear_foot__qty3.stl"}, {"code": "P2", "id": "P2_rear_post_x2", "name": "Rear post", "need": 2, "spare": 1, "qty": 3, "bed": "196 × 9 × 9", "h": 2.7, "g": 38.0, "group": "Roof", "note": "Printed rear post, lying flat on a face. Push into the foot and the bow socket", "held": false, "file": "P2_rear_post__qty3.stl"}, {"code": "P3", "id": "P3_front_foot_x2", "name": "Front foot", "need": 2, "spare": 1, "qty": 3, "bed": "17 × 22 × 22", "h": 1.1, "g": 9.0, "group": "Roof", "note": "Bolts onto a front corner of the screen tray (drill 2 x 3.5 mm holes in the tray)", "held": false, "file": "P3_front_foot__qty3.stl"}, {"code": "P4", "id": "P4_front_post_x2", "name": "Front post", "need": 2, "spare": 1, "qty": 3, "bed": "147 × 9 × 9", "h": 2.1, "g": 29.0, "group": "Roof", "note": "Printed front post, lying flat on a face", "held": false, "file": "P4_front_post__qty3.stl"}, {"code": "R1", "id": "R1_front_bow_left", "name": "Front bow left", "need": 1, "spare": 0, "qty": 1, "bed": "36 × 119 × 16", "h": 1.1, "g": 17.0, "group": "Roof", "note": "Left half; sits on the new front-left tube post", "held": false, "file": "R1_front_bow_left__qty1.stl"}, {"code": "R2", "id": "R2_front_bow_right", "name": "Front bow right", "need": 1, "spare": 0, "qty": 1, "bed": "36 × 119 × 16", "h": 1.1, "g": 17.0, "group": "Roof", "note": "", "held": false, "file": "R2_front_bow_right__qty1.stl"}, {"code": "R3", "id": "R3_rear_bow_left", "name": "Rear bow left", "need": 1, "spare": 0, "qty": 1, "bed": "36 × 119 × 16", "h": 1.1, "g": 17.0, "group": "Roof", "note": "", "held": false, "file": "R3_rear_bow_left__qty1.stl"}, {"code": "R4", "id": "R4_rear_bow_right", "name": "Rear bow right", "need": 1, "spare": 0, "qty": 1, "bed": "36 × 119 × 16", "h": 1.1, "g": 17.0, "group": "Roof", "note": "", "held": false, "file": "R4_rear_bow_right__qty1.stl"}, {"code": "R6", "id": "R6_roof_front_left", "name": "Roof front left", "need": 1, "spare": 0, "qty": 1, "bed": "24 × 116 × 149", "h": 3.0, "g": 51.0, "group": "Roof", "note": "Prints standing on its joint edge", "held": false, "file": "R6_roof_front_left__qty1.stl"}, {"code": "R7", "id": "R7_roof_front_right", "name": "Roof front right", "need": 1, "spare": 0, "qty": 1, "bed": "24 × 116 × 149", "h": 3.0, "g": 51.0, "group": "Roof", "note": "Prints standing on its joint edge", "held": false, "file": "R7_roof_front_right__qty1.stl"}, {"code": "R8", "id": "R8_roof_rear_left", "name": "Roof rear left", "need": 1, "spare": 0, "qty": 1, "bed": "24 × 116 × 149", "h": 3.0, "g": 51.0, "group": "Roof", "note": "Prints standing on its joint edge", "held": false, "file": "R8_roof_rear_left__qty1.stl"}, {"code": "R9", "id": "R9_roof_rear_right", "name": "Roof rear right", "need": 1, "spare": 0, "qty": 1, "bed": "24 × 116 × 149", "h": 3.0, "g": 51.0, "group": "Roof", "note": "Prints standing on its joint edge", "held": false, "file": "R9_roof_rear_right__qty1.stl"}, {"code": "S1", "id": "S1_screen_frame_left", "name": "Screen frame left", "need": 1, "spare": 0, "qty": 1, "bed": "114 × 92 × 20", "h": 2.5, "g": 43.0, "group": "Screen", "note": "", "held": false, "file": "S1_screen_frame_left__qty1.stl"}, {"code": "S2", "id": "S2_screen_frame_right", "name": "Screen frame right", "need": 1, "spare": 0, "qty": 1, "bed": "114 × 92 × 20", "h": 2.5, "g": 43.0, "group": "Screen", "note": "", "held": false, "file": "S2_screen_frame_right__qty1.stl"}, {"code": "S3", "id": "S3_cheek_left", "name": "Cheek left", "need": 1, "spare": 0, "qty": 1, "bed": "118 × 74 × 8", "h": 1.2, "g": 19.0, "group": "Screen", "note": "", "held": false, "file": "S3_cheek_left__qty1.stl"}, {"code": "S4", "id": "S4_cheek_right", "name": "Cheek right", "need": 1, "spare": 0, "qty": 1, "bed": "118 × 74 × 8", "h": 1.2, "g": 19.0, "group": "Screen", "note": "", "held": false, "file": "S4_cheek_right__qty1.stl"}, {"code": "S5", "id": "S5_dash_cowl_left", "name": "Dash cowl left", "need": 1, "spare": 0, "qty": 1, "bed": "13 × 49 × 72", "h": 1.2, "g": 18.0, "group": "Screen", "note": "", "held": false, "file": "S5_dash_cowl_left__qty1.stl"}, {"code": "S6", "id": "S6_dash_cowl_right", "name": "Dash cowl right", "need": 1, "spare": 0, "qty": 1, "bed": "13 × 49 × 72", "h": 1.2, "g": 18.0, "group": "Screen", "note": "", "held": false, "file": "S6_dash_cowl_right__qty1.stl"}, {"code": "A1", "id": "A1_apron", "name": "Apron", "need": 1, "spare": 0, "qty": 1, "bed": "140 × 104 × 43", "h": 3.2, "g": 55.0, "group": "Front", "note": "", "held": false, "file": "A1_apron__qty1.stl"}, {"code": "A2", "id": "A2_headlamp_bezel", "name": "Headlamp bezel", "need": 1, "spare": 1, "qty": 2, "bed": "55 × 55 × 13", "h": 1.4, "g": 18.0, "group": "Front", "note": "", "held": false, "file": "A2_headlamp_bezel__qty2.stl"}, {"code": "A3", "id": "A3_fascia_left", "name": "Fascia left", "need": 1, "spare": 0, "qty": 1, "bed": "52 × 23 × 3", "h": 0.4, "g": 3.0, "group": "Front", "note": "", "held": false, "file": "A3_fascia_left__qty1.stl"}, {"code": "A4", "id": "A4_fascia_right", "name": "Fascia right", "need": 1, "spare": 0, "qty": 1, "bed": "52 × 31 × 3", "h": 0.4, "g": 4.0, "group": "Front", "note": "", "held": false, "file": "A4_fascia_right__qty1.stl"}, {"code": "A5", "id": "A5_handlebar", "name": "Handlebar", "need": 1, "spare": 1, "qty": 2, "bed": "41 × 92 × 14", "h": 1.1, "g": 14.0, "group": "Front", "note": "", "held": false, "file": "A5_handlebar__qty2.stl"}, {"code": "A6", "id": "A6_headlamp_lens", "name": "Headlamp lens", "need": 1, "spare": 0, "qty": 1, "bed": "40 × 40 × 13", "h": 0.9, "g": 13.0, "group": "Front", "note": "Plugs into the apron's lamp hole; no LED needed", "held": false, "file": "A6_headlamp_lens__qty1.stl"}, {"code": "C1", "id": "C1_cab_side_left", "name": "Cab side left", "need": 1, "spare": 0, "qty": 1, "bed": "88 × 135 × 3", "h": 1.7, "g": 28.0, "group": "Sides", "note": "", "held": false, "file": "C1_cab_side_left__qty1.stl"}, {"code": "C2", "id": "C2_cab_side_right", "name": "Cab side right", "need": 1, "spare": 0, "qty": 1, "bed": "88 × 136 × 3", "h": 1.6, "g": 27.0, "group": "Sides", "note": "Gauge window shows the voltage display", "held": false, "file": "C2_cab_side_right__qty1.stl"}, {"code": "M1", "id": "M1_mudguard_x2", "name": "Mudguard", "need": 2, "spare": 0, "qty": 2, "bed": "60 × 115 × 58", "h": 5.4, "g": 93.0, "group": "Sides", "note": "Same part both sides: flip it over for the right", "held": false, "file": "M1_mudguard__qty2.stl"}, {"code": "T1", "id": "T1_tub_side_left", "name": "Tub side left", "need": 1, "spare": 0, "qty": 1, "bed": "112 × 100 × 19", "h": 2.0, "g": 33.0, "group": "Sides", "note": "", "held": false, "file": "T1_tub_side_left__qty1.stl"}, {"code": "T2", "id": "T2_tub_side_right", "name": "Tub side right", "need": 1, "spare": 0, "qty": 1, "bed": "112 × 100 × 19", "h": 2.0, "g": 33.0, "group": "Sides", "note": "", "held": false, "file": "T2_tub_side_right__qty1.stl"}, {"code": "T3", "id": "T3_tail_panel", "name": "Tail panel", "need": 1, "spare": 0, "qty": 1, "bed": "124 × 197 × 4", "h": 3.5, "g": 61.0, "group": "Rear", "note": "", "held": false, "file": "T3_tail_panel__qty1.stl"}, {"code": "T4", "id": "T4_seat", "name": "Seat", "need": 1, "spare": 0, "qty": 1, "bed": "88 × 144 × 94", "h": 7.7, "g": 140.0, "group": "Rear", "note": "", "held": false, "file": "T4_seat__qty1.stl"}, {"code": "SP1", "id": "SP1_speaker_pod_left", "name": "Speaker pod left", "need": 1, "spare": 0, "qty": 1, "bed": "55 × 122 × 28", "h": 2.4, "g": 40.0, "group": "Speakers", "note": "", "held": false, "file": "SP1_speaker_pod_left__qty1.stl"}, {"code": "SP2", "id": "SP2_speaker_back_left", "name": "Speaker back left", "need": 1, "spare": 1, "qty": 2, "bed": "55 × 122 × 25", "h": 3.6, "g": 59.0, "group": "Speakers", "note": "", "held": false, "file": "SP2_speaker_back_left__qty2.stl"}, {"code": "SP3", "id": "SP3_speaker_pod_right", "name": "Speaker pod right", "need": 1, "spare": 0, "qty": 1, "bed": "55 × 122 × 28", "h": 2.4, "g": 40.0, "group": "Speakers", "note": "", "held": false, "file": "SP3_speaker_pod_right__qty1.stl"}, {"code": "SP4", "id": "SP4_speaker_back_right", "name": "Speaker back right", "need": 1, "spare": 1, "qty": 2, "bed": "55 × 122 × 25", "h": 3.6, "g": 59.0, "group": "Speakers", "note": "", "held": false, "file": "SP4_speaker_back_right__qty2.stl"}, {"code": "G1", "id": "G1_ribbon_bridge_x2", "name": "Ribbon bridge", "need": 2, "spare": 2, "qty": 4, "bed": "12 × 35 × 4", "h": 1.1, "g": 5.0, "group": "Ribbons", "note": "", "held": false, "file": "G1_ribbon_bridge__qty4.stl"}, {"code": "G2", "id": "G2_mast_cover_x2", "name": "Mast cover", "need": 2, "spare": 1, "qty": 3, "bed": "10 × 30 × 24", "h": 1.0, "g": 8.0, "group": "Ribbons", "note": "Snap over the camera ribbon on the back of the mast: one just under the bend, one on the bent arm", "held": false, "file": "G2_mast_cover__qty3.stl"}, {"code": "G3", "id": "G3_wire_clip_x12", "name": "Wire clip", "need": 12, "spare": 4, "qty": 16, "bed": "12 × 26 × 12", "h": 3.9, "g": 13.0, "group": "Ribbons", "note": "Screw-down clip for speaker/LED/power wires", "held": false, "file": "G3_wire_clip__qty16.stl"}, {"code": "G5a", "id": "G5a_front_cam_clamp", "name": "Front camera clamp", "need": 1, "spare": 1, "qty": 2, "bed": "34 × 54 × 20", "h": 1.4, "g": 18.0, "group": "Ribbons", "note": "v8 after red-team: 44 mm wide, 6 mm ear with V-teeth and a tilt pointer. Bolts round the mast anywhere with G5b: 2 × M3×16 + nuts (not 20: it would hit the pod)", "held": false, "file": "G5a_front_cam_clamp__qty2.stl"}, {"code": "G5b", "id": "G5b_front_cam_backplate", "name": "Front camera backplate", "need": 1, "spare": 1, "qty": 2, "bed": "20 × 44 × 6", "h": 0.8, "g": 8.0, "group": "Ribbons", "note": "Back half of the clamp, 5.5 mm, with a ribbon relief channel on the mast side", "held": false, "file": "G5b_front_cam_backplate__qty2.stl"}, {"code": "G5c", "id": "G5c_front_cam_pod", "name": "Front camera tilt pod", "need": 1, "spare": 1, "qty": 2, "bed": "22 × 37 × 31", "h": 1.0, "g": 12.0, "group": "Ribbons", "note": "Camera pod: board drops in from the top, M3 across the top. Tilt in 10° clicks with a scale on the rim. Hinge = M3×12 + nut slid into the disc from below (M3×16 only with a spare nut under the head as a spacer)", "held": false, "file": "G5c_front_cam_pod__qty2.stl"}, {"code": "K1a", "id": "K1a_side_cam_swivel_clamp", "name": "Side cam swivel clamp", "need": 1, "spare": 1, "qty": 2, "bed": "28 × 60 × 24", "h": 1.3, "g": 17.0, "group": "Side camera", "note": "Clamps the front-right post; disc with click bumps and tick marks every 15 deg", "held": false, "file": "K1a_side_cam_swivel_clamp__qty2.stl"}, {"code": "K1b", "id": "K1b_side_cam_swivel_pod", "name": "Side cam swivel pod", "need": 1, "spare": 1, "qty": 2, "bed": "32 × 34 × 41", "h": 1.5, "g": 21.0, "group": "Side camera", "note": "Camera cup; 24 grooves underneath = a click every 15 deg", "held": false, "file": "K1b_side_cam_swivel_pod__qty2.stl"}, {"code": "K1c", "id": "K1c_side_cam_knob", "name": "Side cam knob", "need": 1, "spare": 2, "qty": 3, "bed": "18 × 18 × 9", "h": 0.9, "g": 5.0, "group": "Side camera", "note": "Thumb knob with an M3 nut pressed in: loosen, click to a new angle, tighten", "held": false, "file": "K1c_side_cam_knob__qty3.stl"}, {"code": "G4a", "id": "G4a_ribbon_pillar_lower", "name": "Ribbon pillar lower", "need": 1, "spare": 0, "qty": 1, "bed": "99 × 100 × 30", "h": 1.8, "g": 30.0, "group": "Ribbons", "note": "Lower half of the camera-ribbon pillar, with the deck foot", "held": true, "file": "G4a_ribbon_pillar_lower__qty1.stl"}, {"code": "G4b", "id": "G4b_ribbon_pillar_upper", "name": "Ribbon pillar upper", "need": 1, "spare": 0, "qty": 1, "bed": "74 × 137 × 22", "h": 1.3, "g": 20.0, "group": "Ribbons", "note": "Upper half of the pillar, with the clip onto the mast", "held": true, "file": "G4b_ribbon_pillar_upper__qty1.stl"}, {"code": "G4c", "id": "G4c_pillar_splice", "name": "Pillar splice", "need": 1, "spare": 1, "qty": 2, "bed": "46 × 41 × 3", "h": 0.7, "g": 6.0, "group": "Ribbons", "note": "Flat plate on the outside of the pillar joint: 4 M3 bolts + nuts", "held": true, "file": "G4c_pillar_splice__qty2.stl"}];</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PARTS=window.PARTS, PBY={}; for(const p of PARTS)PBY[p.id]=p;
+/* ---------------- tabs ---------------- */
+const TABS=['build','parts','todo','sim']; let simReady=false; window.route=route;
+function route(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'build';
+ for(const x of TABS){$(x).classList.toggle('on',x===t);document.querySelector(`nav a[data-t=${x}]`).setAttribute('aria-current',x===t?'page':'false')}
+ if(t==='sim')startSim(); window.B3&&window.B3.onTab(t);}
+addEventListener('hashchange',route);
+
+/* ---------------- parts tab ---------------- */
+const shop=PARTS.filter(p=>!p.held),held=PARTS.filter(p=>p.held);
+$('figs').innerHTML=[[shop.length,'files at the shop'],[shop.reduce((s,p)=>s+p.qty,0),'prints incl. spares'],['≈ '+Math.round(shop.reduce((s,p)=>s+p.h,0))+' h','print time'],['≈ '+(shop.reduce((s,p)=>s+p.g,0)/1000).toFixed(1)+' kg','blue PLA'],[held.length,'files held']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+let pf='all';
+function renderParts(){const by={};for(const p of PARTS){if(pf==='shop'&&p.held||pf==='held'&&!p.held)continue;(by[p.group]??=[]).push(p)}
+ $('plist').innerHTML=Object.entries(by).map(([g,a])=>`<div class="grp"><h3>${esc(g)} <span>${a.reduce((s,p)=>s+p.qty,0)} prints</span></h3><div class="grid">${a.map(p=>`<button class="pc ${p.held?'held':''}" data-pid="${esc(p.id)}"><div class="th">${TH[p.id]?`<img alt="" src="${TH[p.id]}">`:''}</div><div><span class="code">${esc(p.code)}</span> <span class="chip ${p.held?'held':'shop'}" style="float:right">${p.held?'Held':'At shop'}</span><h4>${esc(p.name)}</h4><div class="meta"><span>${p.need} + ${p.spare} spare = <b style="color:var(--ink)">${p.qty}</b></span><span>≈ ${p.h} h</span><span>${esc(p.bed)} mm</span></div></div></button>`).join('')}</div></div>`).join('')}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{pf=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderParts()});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return;const id=b.dataset.pid;location.hash='build';setTimeout(()=>window.B3&&window.B3.focus(id),30)});
+window.renderParts=renderParts;
+const TH=window.TH={};
+renderParts();
+
+/* ---------------- to do ---------------- */
+const TODO=[
+ {hot:1,t:'Camera-ribbon pillar (G4)',s:'Held',c:'held',p:'The only body part not ordered. It becomes one ~221 mm piece now that the bed is 317 mm, with a tunnel through its deck foot for the ribbon.',l:['Lay the 300 mm camera ribbon along the route and send the spare length','Tell me where the screen ribbon plugs into the screen','Then I release the file and you add it to the order']},
+ {hot:1,t:'Print order 173330 arriving',s:'Due Wed 9',c:'shop',p:'41 files, 78 prints, about 86 h of printing in blue PLA. Nothing has been picked up yet.',l:['Check M1 mudguards and K1b pod are the v5 files (uploaded 8 Dec)','Dry-fit before bolting: posts through the tub rings, tray-corner holes for P3','Seat T4: if its right rib touches the red battery lug, cut the rib']},
+ {hot:1,t:'Final code on the Pi',s:'Not run yet',c:'held',p:'All three builds pass in the simulator only. Lab order for Wed 9:',l:['OBSERVE run, then sign_test with the 4 real signs','End mat check, then push through a junction by hand','Measure camera-ahead-of-axle, road width, sign board size, turn rate per unit','Slow moving tests per mode, then tune turn point and turn lead']},
+ {hot:1,t:'Sound kit',s:'In progress',c:'held',p:'Fuse branch, 5 V buck, amp and speakers from the Week 9 kit. Speakers move into the printed pods on the rear posts once printed.',l:['Finish wiring and a volume test with the tuk-tuk sounds','Confirm the end-mat line “Course complete” plays through the speaker']},
+ {hot:1,t:'Choices only you can make',s:'Open',c:'held',p:'Defaults are set, so nothing is blocked, but these are yours:',l:['Which build drives the demo: BANDS, PURSUIT or TRACKER (A/B test Wed–Thu; tie goes to BANDS)','Auto-resume after a camera or IMU fault: on or off','Turn design: IMU only or IMU + camera']},
+ {t:'Small hardware',s:'Have most',c:'ok',p:'M3 bolts and nuts (about 40 each) and lab wood screws are covered.',l:['One small zip tie for the side camera board','Back pocket only if something fails: 500 mm Pi 5 camera cable, velcro, a blue PLA spool']}];
+$('todolist').innerHTML=TODO.map(x=>`<article class="ti ${x.hot?'hot':''}"><header><h3>${esc(x.t)}</h3><span class="chip ${x.c}">${esc(x.s)}</span></header><p class="mut">${esc(x.p)}</p><ul>${x.l.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></article>`).join('');
+$('todoN').textContent=TODO.filter(x=>x.hot).length;
+
+/* ---------------- sim tab ---------------- */
+const SCN=[['curve','Curved road'],['shove_r','Shove right 25 cm'],['shove_l','Shove left 25 cm'],['dropout','Camera blind'],['left','Left sign'],['right','Right sign'],['pause','Pause sign'],['end','End mat']];
+const MDESC={BANDS:'Five scan bands make one straight line; cascade steering caps the approach angle. Recovery: fast fixed rules on the IMU.',PURSUIT:'Follows the bird’s-eye centre curve to a look-ahead point. Recovery: aims at whatever road patch it can see.',TRACKER:'Model-based: an IMU-predicted lane estimate coasts through dropouts, with gyro damping. Recovery: keeps believing its estimate.'};
+const MC={IDLE:'#9aa1ad',CAL:'#9aa1ad',FOLLOW:'#1d43cf',REJOIN:'#e9b500',RETURN:'#e9b500',TRACK:'#7f8cff',HOLD:'#7f8cff',INTERSECT:'#8a3ffc',STOP:'#d6342b',PAUSE:'#ff8a3d',END:'#111',FINISH:'#111'};
+const mcol=m=>MC[m]||'#5fb0a8';
+let SIM=null,meth='BANDS',scn='shove_r',t=0,playing=false,rate=1,lastTs=0;
+const sc=$('sc'),sx=sc.getContext('2d'),track=$('track');
+function startSim(){if(simReady){drawSim();return}simReady=true;$('scen').innerHTML=SCN.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===scn}">${esc(n)}</button>`).join('');
+ fetch('sim.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{SIM=d;pickRun();}).catch(()=>{$('hud').innerHTML='<div>Could not load the simulation runs. Reload to try again.</div>'})}
+const run=(m=meth,s=scn)=>SIM&&SIM.runs[m]&&SIM.runs[m][s];
+function pickRun(){const r=run();if(!r)return;t=Math.max(0,r.go-0.3);$('mdesc').textContent=MDESC[meth];
+ document.querySelectorAll('#meth button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===meth));document.querySelectorAll('#scen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===scn));
+ $('cmp').innerHTML=['BANDS','PURSUIT','TRACKER'].map(m=>{const x=run(m);return `<tr class="${m===meth?'cur':''}"><td>${m}</td><td>${x?`<span class="chip ${x.ok?'ok':'bad'}" style="margin-bottom:4px">${x.ok?'Pass':'Problem'}</span><br>${esc(x.result)}`:'No run'}</td></tr>`}).join('');
+ const modes=[...new Set(r.trace.map(x=>x[1]))];$('legend').innerHTML=modes.map(m=>`<span><i style="background:${mcol(m)}"></i>${esc(m)}</span>`).join('');
+ drawBand();playing=true;$('pp').textContent='❚❚ Pause';drawSim()}
+$('meth').onclick=e=>{const b=e.target.closest('[data-m]');if(b){meth=b.dataset.m;pickRun()}};
+$('scen').onclick=e=>{const b=e.target.closest('[data-k]');if(b){scn=b.dataset.k;pickRun()}};
+$('ghosts').onchange=drawSim;
+$('pp').onclick=()=>{const r=run();if(!r)return;if(t>=r.trace.at(-1)[0])t=r.go-0.3;playing=!playing;$('pp').textContent=playing?'❚❚ Pause':'▶ Play'};
+$('rate').onclick=()=>{rate=rate===1?2:rate===2?4:rate===4?0.5:1;$('rate').textContent=rate+'×'};
+$('scr').oninput=()=>{const r=run();if(!r)return;t=r.trace.at(-1)[0]*$('scr').value/1000;playing=false;$('pp').textContent='▶ Play';drawSim()};
+function drawBand(){const r=run(),c=$('band'),w=c.clientWidth,h=10;c.width=w*2;c.height=h*2;const g=c.getContext('2d'),T=r.trace.at(-1)[0];
+ for(let i=0;i<r.trace.length-1;i++){const a=r.trace[i],b=r.trace[i+1];g.fillStyle=mcol(a[1]);g.fillRect(a[0]/T*w*2,0,Math.max(1,(b[0]-a[0])/T*w*2+1),h*2)}}
+function at(r,tt){const tr=r.trace;let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][0]<=tt)lo=m;else hi=m}
+ const a=tr[lo],b=tr[hi],k=b[0]>a[0]?Math.max(0,Math.min(1,(tt-a[0])/(b[0]-a[0]))):0;let dy=b[6]-a[6];dy=(dy+540)%360-180;
+ return {i:lo,mode:a[1],sp:a[2],tu:a[3],x:a[4]+(b[4]-a[4])*k,y:a[5]+(b[5]-a[5])*k,yaw:a[6]+dy*k,err:a[7]}}
+let camX=0,camY=0;
+function drawSim(){const r=run();if(!r)return;const W=track.clientWidth,H=track.clientHeight;if(!W)return;const dpr=Math.min(devicePixelRatio,2);
+ if(sc.width!==W*dpr||sc.height!==H*dpr){sc.width=W*dpr;sc.height=H*dpr;drawBand()}
+ const p=at(r,t),ppm=Math.min(H,W*1.25)/2.4,yr=p.yaw*Math.PI/180;
+ const tx=p.x+Math.sin(yr)*0.35,ty=p.y+Math.cos(yr)*0.35;camX+=(tx-camX)*(playing?0.12:1);camY+=(ty-camY)*(playing?0.12:1);
+ const g=sx;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#5f7a45';g.fillRect(0,0,W,H);
+ g.save();g.translate(W/2,H*0.52);g.scale(ppm,-ppm);g.translate(-camX,-camY);
+ // grass texture lines
+ g.strokeStyle='rgba(255,255,255,.035)';g.lineWidth=0.25;const gx=Math.floor(camX-3);for(let i=0;i<8;i++){g.beginPath();g.moveTo(gx+i*0.5+0.25,camY-4);g.lineTo(gx+i*0.5+0.25,camY+4);g.stroke()}
+ const c=r.course,RW=r.road_w,J=SIM.J;c.crossings=c.crossings||[];c.signs=c.signs||[];
+ const road=(path)=>{g.strokeStyle='#2b2c2f';g.lineWidth=RW;g.lineCap='butt';g.beginPath();path();g.stroke()};
+ const line=(path)=>{g.strokeStyle='#e9b500';g.lineWidth=0.02;g.setLineDash([0.1,0.1]);g.beginPath();path();g.stroke();g.setLineDash([])};
+ let main;const yEnd=c.y_end??40;
+ if(c.kind==='curve'){main=()=>{g.moveTo(0,-6);g.lineTo(0,c.y0);g.arc(c.R,c.y0,c.R,Math.PI,Math.PI/2,true);g.lineTo(8,c.y0+c.R)}}
+ else main=()=>{g.moveTo(0,-6);g.lineTo(0,yEnd)};
+ for(const y of c.crossings)road(()=>{g.moveTo(-8,y);g.lineTo(8,y)});
+ road(main);
+ if(c.y_end!=null&&c.mat){g.fillStyle='#0c0c0e';g.fillRect(-c.mat[0]/2,c.y_end,c.mat[0],c.mat[1])}
+ g.save();for(const y of c.crossings){g.beginPath();g.rect(-9,-9,18,y-RW/2+9);g.rect(-9,y+RW/2,18,40);g.clip()}line(main);g.restore();
+ for(const y of c.crossings){g.save();g.beginPath();g.rect(-9,y-1,9-RW/2,2);g.rect(RW/2,y-1,9,2);g.clip();line(()=>{g.moveTo(-8,y);g.lineTo(8,y)});g.restore()}
+ for(const [sxx,syy,lab] of c.signs){g.save();g.translate(sxx,syy);g.fillStyle='#fff';g.fillRect(-0.075,-0.02,0.15,0.04);g.scale(1,-1);g.fillStyle='#111';g.font='700 0.07px Inter';g.textAlign='center';g.fillText(lab==='PAUSE'?'⏸ PAUSE':lab==='LEFT'?'← LEFT':lab==='RIGHT'?'RIGHT →':lab,0,0.12);g.restore();
+  g.fillStyle=lab==='PAUSE'?'#d6342b':'#fff';g.strokeStyle='#111';g.lineWidth=0.006;g.fillRect(sxx-0.06,syy-0.02,0.12,0.12);g.strokeRect(sxx-0.06,syy-0.02,0.12,0.12);
+  g.save();g.translate(sxx,syy+0.04);g.strokeStyle=lab==='PAUSE'?'#fff':'#111';g.lineWidth=0.014;g.beginPath();
+  if(lab==='LEFT'){g.moveTo(0.035,0);g.lineTo(-0.035,0);g.moveTo(-0.01,0.025);g.lineTo(-0.035,0);g.lineTo(-0.01,-0.025)}else if(lab==='RIGHT'){g.moveTo(-0.035,0);g.lineTo(0.035,0);g.moveTo(0.01,0.025);g.lineTo(0.035,0);g.lineTo(0.01,-0.025)}else{g.moveTo(-0.015,-0.025);g.lineTo(-0.015,0.025);g.moveTo(0.015,-0.025);g.lineTo(0.015,0.025)}g.stroke();g.restore()}
+ // ghost paths
+ if($('ghosts').checked)for(const m of ['BANDS','PURSUIT','TRACKER']){if(m===meth)continue;const o=run(m);if(!o)continue;g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.5/ppm;g.setLineDash([6/ppm,5/ppm]);g.beginPath();o.trace.forEach((q,i)=>i?g.lineTo(q[4],q[5]):g.moveTo(q[4],q[5]));g.stroke();g.setLineDash([]);
+  const e=o.trace.at(-1);g.save();g.translate(e[4],e[5]);g.scale(1,-1);g.fillStyle='rgba(255,255,255,.9)';g.font=`600 ${12/ppm}px Inter`;g.fillText(m,8/ppm,4/ppm);g.restore()}
+ // own trail by mode
+ g.lineWidth=4/ppm;g.lineCap='round';for(let i=1;i<=p.i;i++){const a=r.trace[i-1],b=r.trace[i];g.strokeStyle=mcol(b[1]);g.beginPath();g.moveTo(a[4],a[5]);g.lineTo(b[4],b[5]);g.stroke()}
+ // shove arrow
+ for(const ev of r.events){if(ev[1]==='slide'&&t>=ev[0]-0.4&&t<ev[0]+1.2){const q=at(r,ev[0]);const s=Math.sign(ev[2][0]);g.save();g.translate(q.x-s*0.2,q.y);g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=0.02;g.beginPath();g.moveTo(0,0);g.lineTo(s*0.13,0);g.stroke();g.beginPath();g.moveTo(s*0.17,0);g.lineTo(s*0.12,0.03);g.lineTo(s*0.12,-0.03);g.fill();g.restore()}}
+ // robot (top view, origin at axle)
+ g.save();g.translate(p.x,p.y);g.rotate(-yr);
+ const blind=r.events.some(ev=>ev[1]==='blind'&&t>=ev[0]&&t<ev[0]+ev[2]);
+ g.fillStyle=blind?'rgba(255,60,60,.16)':'rgba(255,255,255,.13)';g.beginPath();g.moveTo(0,0.26);g.lineTo(-0.42,1.05);g.lineTo(0.42,1.05);g.closePath();g.fill();
+ g.fillStyle='rgba(0,0,0,.28)';g.fillRect(-0.112,-0.12,0.234,0.37);
+ g.fillStyle='#141416';g.fillRect(-0.128,-0.05,0.03,0.085);g.fillRect(0.098,-0.05,0.03,0.085);
+ g.fillStyle='#c99f6c';g.fillRect(-0.1025,-0.11,0.205,0.355);
+ g.fillStyle='#1d43cf';g.beginPath();g.roundRect(-0.098,-0.1,0.196,0.27,0.03);g.fill();
+ g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=0.004;for(let k=-0.07;k<0.16;k+=0.03){g.beginPath();g.moveTo(-0.09,k);g.lineTo(0.09,k);g.stroke()}
+ g.fillStyle='#13308f';g.beginPath();g.moveTo(-0.07,0.18);g.lineTo(0.07,0.18);g.lineTo(0.045,0.245);g.lineTo(-0.045,0.245);g.closePath();g.fill();
+ g.fillStyle='#ffe9a8';g.beginPath();g.arc(0,0.235,0.012,0,7);g.fill();
+ g.restore();g.restore();
+ // HUD
+ const said=[...r.said].reverse().find(s=>s[0]<=t&&t-s[0]<2.8);$('said').textContent=said?'“'+said[1]+'”':'';$('said').classList.toggle('on',!!said);
+ $('hud').innerHTML=`<div>Mode<b style="color:${mcol(p.mode)==='#111'?'#fff':mcol(p.mode)}">${esc(p.mode)}</b></div><div>Off centre<b>${p.err.toFixed(1)} cm</b></div><div>Speed · turn<b>${p.sp} · ${p.tu>0?'+':''}${p.tu}</b></div>`;
+ const T=r.trace.at(-1)[0];$('tm').textContent=t.toFixed(1)+' / '+T.toFixed(0)+' s';$('scr').value=Math.round(t/T*1000);
+ $('log').innerHTML=r.said.length?r.said.map(s=>`<li class="${s[0]<=t?'past':''}"><span>${s[0].toFixed(1)} s</span>${esc(s[1])}</li>`).join(''):'<li><span></span>Nothing said in this run.</li>'}
+new ResizeObserver(()=>{if($('sim').classList.contains('on')){drawBand();drawSim()}}).observe(track);
+function loop(ts){const dt=Math.min(0.1,(ts-lastTs)/1000);lastTs=ts;const r=run();
+ if(r&&playing&&$('sim').classList.contains('on')){t+=dt*rate;const T=r.trace.at(-1)[0];if(t>=T){t=T;playing=false;$('pp').textContent='↺ Replay'}drawSim()}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+route();
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PARTS=window.PARTS, PBY={}; for(const p of PARTS)PBY[p.id]=p;
+
+/* ---------------- 3D build ---------------- */
+const cv=$('c'), stage=$('stage'), load=$('load');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:false});
+R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputColorSpace=THREE.SRGBColorSpace; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
+const S=new THREE.Scene();
+{const g=document.createElement('canvas');g.width=4;g.height=256;const x=g.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#f7f8fa');gr.addColorStop(.62,'#e4e7ec');gr.addColorStop(1,'#cfd3da');x.fillStyle=gr;x.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(g);t.colorSpace=THREE.SRGBColorSpace;S.background=t}
+const cam=new THREE.PerspectiveCamera(30,1,5,9000); cam.up.set(0,0,1); cam.position.set(820,620,460);
+const ctl=new OrbitControls(cam,cv); ctl.target.set(180,0,80); ctl.enableDamping=true; ctl.maxDistance=2400; ctl.minDistance=140; ctl.maxPolarAngle=Math.PI*0.49;
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),0.04).texture;
+const key=new THREE.DirectionalLight('#fff8f0',2.4); key.position.set(500,-420,1300); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.radius=6; key.shadow.bias=-0.0004;
+Object.assign(key.shadow.camera,{left:-450,right:450,top:450,bottom:-450,near:200,far:3000}); key.target.position.set(180,0,0); S.add(key,key.target);
+const rim=new THREE.DirectionalLight('#e6eeff',0.9); rim.position.set(-900,700,600); S.add(rim);
+S.add(new THREE.HemisphereLight('#ffffff','#8a8f80',0.35));
+// course mat: matte grass with fibre noise, road, painted dashed yellow centre line, fading into the studio floor
+{const W=2048,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#5d7741';g.fillRect(0,0,W,H);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(let i=0;i<60000;i++){g.fillStyle=`rgba(${rnd()<.5?'30,45,20':'150,175,110'},${.08+rnd()*.12})`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*3)}
+ const rw=H*0.30/1.3*1.0; g.fillStyle='#26272a';g.fillRect(0,H/2-rw/2,W,rw);
+ for(let i=0;i<40000;i++){g.fillStyle=`rgba(${rnd()<.5?'0,0,0':'90,90,95'},${.10+rnd()*.15})`;g.fillRect(rnd()*W,H/2-rw/2+rnd()*rw,1.5,1.5)}
+ g.fillStyle='#e2b318';const dl=W/2600*100;for(let x=0;x<W;x+=dl*2)g.fillRect(x,H/2-dl*0.1,dl,dl*0.2);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const a=document.createElement('canvas');a.width=a.height=256;const ag=a.getContext('2d');const rg=ag.createRadialGradient(128,128,40,128,128,128);rg.addColorStop(0,'#fff');rg.addColorStop(.75,'#fff');rg.addColorStop(1,'#000');ag.fillStyle=rg;ag.fillRect(0,0,256,256);
+ const mat=new THREE.Mesh(new THREE.PlaneGeometry(2600,1300),new THREE.MeshStandardMaterial({map:t,roughness:.96,alphaMap:new THREE.CanvasTexture(a),transparent:true}));
+ mat.position.set(180,0,-84);mat.rotation.z=0;mat.receiveShadow=true;S.add(mat);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),new THREE.ShadowMaterial({opacity:.18}));floor.position.z=-84.5;floor.receiveShadow=true;S.add(floor)}
+let comp=null;
+try{comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));const ao=new GTAOPass(S,cam,10,10);ao.updateGtaoMaterial({radius:18,distanceExponent:1.5,thickness:4,scale:1.2});ao.blendIntensity=0.85;comp.addPass(ao);comp.addPass(new OutputPass())}catch(e){comp=null}
+
+const TODAY=['deck','deck_edge','tyres','hubs','motors','caster','caster_mount','under_elec','amp','battery','battery_strap','battery_felt','batt_holder','pi','pi_cooler','plugable','isolator','small_boards','anderson','switch_mount','switch','switch_lever','wires_red','wires_black','aux_braid','tray','screen_flat','mast','buck','buck_display'];
+const STEPS=[
+ {t:'Your robot today',add:TODAY,c:'The robot as it is now, rebuilt from your 7–8 Dec photos: battery, switch, Pi, Plugable, isolator, wiring, the tray at 51 mm and 47 mm tyres. Take a front-camera photo and drive a short test before you start, so you can compare afterwards.',f:'Nothing to print.',cam:[[820,620,420],[180,0,40]]},
+ {t:'Front camera mount and mast covers',add:['G5a_front_cam_clamp','G5b_front_cam_backplate','G5c_front_cam_pod','camera','G2_mast_cover_x2'],c:'Push 2 M3 nuts into the front of G5a and 1 nut up into the slot under the G5c disc. Bolt G5a and G5b round the mast bar with 2 M3×16, on the bent tip (today\'s 16° down view) or anywhere from 40 to 84 mm up the straight bar, snug, not crushing. Drop the camera into the pod, M3 across the top, then hinge it to the ear with an M3×12 at the zero mark. To change tilt: loosen the hinge 2 turns, click, tighten. Route the ribbon up the back of the mast, then off the bar BELOW the clamp, round the bar edge away from the ear, and up into the open bottom of the pod with a loose loop. Only the lower mast cover is used. Mark the clamp and pod with a pen line so a knock shows. Redo lane calibration after any move.',f:'G5a, G5b, G5c and G2 (lower cover only). 2 × M3×16, 1 × M3×12 (hinge), 1 × M3 across the top, 4 nuts.',cam:[[700,720,380],[430,40,60]]},
+ {t:'Camera ribbon pillar',add:['G4a_ribbon_pillar_lower','G4b_ribbon_pillar_upper','G4c_pillar_splice','ribbon_cam'],c:'A straight blue strut, like a tuk-tuk windscreen pillar, runs from above the Pi camera port up to the mast, outside the left cheek. The ribbon threads through it on edge; the path is about 280 mm, so your 300 mm cable reaches. It also braces the mast.',f:'Not ordered yet. Waiting on the spare ribbon length and where the screen ribbon plugs in. With the 317 mm bed it becomes one piece.',cam:[[260,720,260],[270,100,80]]},
+ {t:'Screen up as the windscreen',add:['screen_up','S1_screen_frame_left','S2_screen_frame_right','S3_cheek_left','S4_cheek_right','S5_dash_cowl_left','S6_dash_cowl_right','ribbon_dsp','G1_ribbon_bridge_x2'],remove:['screen_flat'],c:'The 165 × 100 screen clips into a two-piece frame, held by two cheeks bolted through the tray and leaning back 14°. The dash cowl hides the tray and two bridges hold the screen ribbon flat.',f:'S1–S6, G1 × 2. M3 bolts and nuts.',cam:[[780,320,320],[290,0,100]]},
+ {t:'Four roof posts',add:['P1_rear_foot_x2','P2_rear_post_x2','P3_front_foot_x2','P4_front_post_x2'],c:'The rear posts stand in feet screwed to the deck. The front posts stand in feet bolted onto the tray corners (drill 2 × 3.5 mm holes per corner). The mast now carries only the camera.',f:'P1–P4, two of each. 4 wood screws, 4 M3 bolts and nuts.',cam:[[820,620,420],[180,0,80]]},
+ {t:'Nose: apron, headlamp, handlebar',add:['A1_apron','A2_headlamp_bezel','A3_fascia_left','A4_fascia_right','A5_handlebar','A6_headlamp_lens'],c:'The apron screws to the deck front and the tray, with the printed headlamp lens in its bezel. Small fascias close the corners and the handlebar sits behind the screen.',f:'A1–A6. Wood screws, 1 M3.',cam:[[900,160,170],[360,0,60]]},
+ {t:'Sides and mudguards',add:['C1_cab_side_left','C2_cab_side_right','T1_tub_side_left','T2_tub_side_right','M1_mudguard_x2'],c:'Fit the tub sides before the rear posts, then slide each post down through both tub rings into its foot. Cab sides screw to the deck edge; the right one has a window for the voltage display. Spin the wheels and drive a full turn: nothing may rub. Tighten last.',f:'C1, C2, T1, T2, M1 × 2. Wood screws, M3.',cam:[[240,820,140],[170,0,30]]},
+ {t:'Tail panel and seat',add:['T3_tail_panel','T4_seat','G3_wire_clip_x12'],c:'The tail panel closes the back with a notch for the power switch lever. The seat rests on the battery and lifts off to charge. If its right rib touches the red battery lug, cut the rib off. Wire clips tidy the LED and power wires.',f:'T3, T4, G3 × 12.',cam:[[-620,380,300],[40,0,70]]},
+ {t:'Speakers, left and right',add:['SP1_speaker_pod_left','SP2_speaker_back_left','SP3_speaker_pod_right','SP4_speaker_back_right','speaker_left','speaker_right'],c:'Each 100 × 45 × 23 speaker sits in a pod clamped high on a rear post, turned 25° toward the front. Wires run down to the amp under the deck.',f:'SP1–SP4. M3 bolts and nuts.',cam:[[-420,540,430],[72,0,140]]},
+ {t:'Side camera on a click swivel',add:['K1a_side_cam_swivel_clamp','K1b_side_cam_swivel_pod','K1c_side_cam_knob','side_cam_board'],c:'The side USB camera sits in a wing-mirror pod on the front-right post. Loosen the knob, turn until it clicks (every 15°, from 30° back to straight ahead), tighten. The board drops in from the back onto 4 pins and a zip tie holds it.',f:'K1a, K1b, K1c. 1 M3 × 25 bolt, 1 nut, 1 small zip tie.',cam:[[620,-520,230],[341,-125,100]]},
+ {t:'Roof: the finished tuk-tuk',add:['R1_front_bow_left','R2_front_bow_right','R3_rear_bow_left','R4_rear_bow_right','R6_roof_front_left','R7_roof_front_right','R8_roof_rear_left','R9_roof_rear_right'],c:'Four bow halves sit on the posts and bolt together in the middle, then four corrugated roof tiles bolt onto the bows and to each other. That is the whole body, all in one blue.',f:'R1–R4, R6–R9. M3 bolts and nuts.',cam:[[820,620,480],[180,0,80]]}];
+const HELD=new Set(['G4a_ribbon_pillar_lower','G4b_ribbon_pillar_upper','G4c_pillar_splice']);
+
+/* ---- G5 adjustable front camera mount: move along the mast, click-tilt, live camera view ---- */
+const G5=(()=>{const X0=355,Y0=77.5,BEND=155,ARM=16,HX=24.5,BW=25,CH=20,GROUND=-84,VF=48.8,ASP=4/3;
+ const IDS={clamp:'G5a_front_cam_clamp',back:'G5b_front_cam_backplate',pod:'G5c_front_cam_pod',cam:'camera'};
+ const POS={tip:{t:'On the bend (today)',zb:null},hi:{t:'Bar, high',zb:80},mid:{t:'Bar, middle',zb:60},lo:{t:'Bar, low',zb:40}};
+ const M4=()=>new THREE.Matrix4(),T=(x,y,z)=>M4().makeTranslation(x,y,z);
+ const F=T(X0,0,BEND).multiply(M4().makeRotationY(THREE.MathUtils.degToRad(ARM))).multiply(T(-X0,0,-BEND)).multiply(T(X0,Y0,BEND+6));
+ const Fi=F.clone().invert(),H=new THREE.Vector3(HX,BW/2,CH/2);
+ const st={pos:'tip',tilt:0,apart:0,apartT:0};
+ const frame=()=>st.pos==='tip'?F.clone():T(X0,Y0,POS[st.pos].zb);
+ const podM=(extra)=>frame().multiply(T(H.x,H.y,H.z)).multiply(M4().makeRotationY(THREE.MathUtils.degToRad(st.tilt))).multiply(T(-H.x,-H.y,-H.z)).multiply(extra||M4());
+ const pc=new THREE.PerspectiveCamera(VF,ASP,4,4000);pc.up.set(0,0,1);
+ const fr=new THREE.Group();fr.visible=false;S.add(fr);
+ const lineG=new THREE.BufferGeometry(),foot=new THREE.BufferGeometry();
+ fr.add(new THREE.LineSegments(lineG,new THREE.LineBasicMaterial({color:'#f5b400'})));
+ fr.add(new THREE.Mesh(foot,new THREE.MeshBasicMaterial({color:'#ffd13d',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})));
+ let info={};
+ function lens(){const P=podM(),o=new THREE.Vector3(H.x+5,H.y,H.z).applyMatrix4(P),
+  ax=new THREE.Vector3(1,0,0).transformDirection(P),up=new THREE.Vector3(0,0,1).transformDirection(P);return {o,ax,up}}
+ function update(){const {o,ax,up}=lens();pc.position.copy(o);pc.up.copy(up);pc.lookAt(o.clone().add(ax));pc.updateMatrixWorld();
+  const tv=Math.tan(THREE.MathUtils.degToRad(VF/2)),th=tv*ASP,right=new THREE.Vector3().crossVectors(ax,up).normalize();
+  const hit=(a,b)=>{const d=ax.clone().addScaledVector(up,b*tv).addScaledVector(right,a*th).normalize();
+   if(d.z>-1e-3)return o.clone().addScaledVector(d,1500);const t=(GROUND+0.6-o.z)/d.z;return o.clone().addScaledVector(d,Math.min(t,1500/Math.hypot(d.x,d.y)))};
+  const c=[hit(-1,-1),hit(1,-1),hit(1,1),hit(-1,1)];
+  lineG.setFromPoints(c.flatMap(p=>[o,p]).concat([c[0],c[1],c[1],c[2],c[2],c[3],c[3],c[0]]));
+  foot.setFromPoints([c[0],c[1],c[2],c[0],c[2],c[3]]);foot.computeVertexNormals();
+  const down=-THREE.MathUtils.radToDeg(Math.asin(ax.z)),gd=(deg)=>{const r=THREE.MathUtils.degToRad(deg);return r<=0.001?null:(o.z-GROUND)/Math.tan(r)+o.x-X0};
+  info={down,h:o.z,near:gd(down+VF/2),far:gd(down-VF/2)}}
+ function readout(){const r=document.getElementById('g5read');if(!r)return;const cm=v=>Math.round(v/10);const i=info;
+  r.innerHTML=`Points <b>${Math.round(i.down)}° down</b>, lens <b>${Math.round(i.h)} mm</b> above the deck. ${i.near==null||i.near>4000?'Sees <b>no floor</b>: it is pointing at the horizon or above.':`Sees the floor from <b>${cm(i.near)} cm</b> to <b>${i.far==null?'the horizon':cm(i.far)+' cm'}</b> ahead of the deck front.`}`+
+  (st.pos!=='tip'||st.tilt?` <span class="chip held" style="margin-top:4px">Moved from today: redo lane calibration</span>`:` <span class="chip ok" style="margin-top:4px">Same view as today</span>`);
+  const tl=document.getElementById('g5tl');if(tl)tl.textContent=st.tilt===0?'0° (as mounted)':`${Math.abs(st.tilt)}° ${st.tilt>0?'further down':'up'}`}
+ const api={get tilt(){return st.tilt},set tilt(v){st.tilt=Math.max(-40,Math.min(40,Math.round(v/10)*10))},
+  ui(){return `<div class="g5ui"><h4>Try it: move the camera</h4>
+   <div class="small mut">Where the clamp sits</div><div class="row">${Object.entries(POS).map(([k,p])=>`<button data-g5="pos:${k}" aria-pressed="${st.pos===k}">${p.t}</button>`).join('')}</div>
+   <div class="small mut">Tilt in 10° clicks: <b id="g5tl"></b></div><input id="g5tilt" type="range" min="-40" max="40" step="10" value="${st.tilt}" aria-label="Camera tilt in 10 degree clicks"><div class="small mut" style="display:flex;justify-content:space-between"><span>↑ up 40°</span><span>down 40° ↓</span></div>
+   <div class="row" style="margin-top:8px"><button data-g5="apart" aria-pressed="${!!st.apartT}">${st.apartT?'Put it back together':'Pull it apart'}</button><button data-g5="reset">Back to today</button></div>
+   <div class="read" id="g5read"></div>
+   <h4 style="margin-top:10px">Why it can't fall off any more</h4><ol>
+   <li>The clamp and backplate squeeze the bar from both sides with 2 M3 bolts. Nothing relies on glue or velcro, so it can't slide down or twist.</li>
+   <li>The camera board sits in a slot inside the pod, and an M3 bolt across the top stops it lifting out.</li>
+   <li>The pod's toothed disc locks onto 4 teeth on the clamp every 10°, held by a bolt and a captive nut (no screw biting into plastic). With it tight it can't nod forward, even when the robot is bumped. A scale on the rim shows which click it's on.</li>
+   <li>To move it: loosen the 2 clamp bolts, slide, tighten. To tilt it: loosen the hinge bolt 2 turns, click, tighten.</li></ol>
+   <p class="small mut" style="margin:8px 0 0">Checked clear of every other part at every height and tilt shown (straight bar 40–84 mm). Field of view assumes a standard Pi camera (about 62° × 49°).</p></div>`},
+  cmd(c){if(c.startsWith('pos:'))st.pos=c.slice(4);else if(c==='apart')st.apartT=st.apartT?0:1;else if(c==='reset'){st.pos='tip';st.tilt=0;st.apartT=0}
+   document.querySelectorAll('[data-g5^="pos:"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g5==='pos:'+st.pos));
+   const a=document.querySelector('[data-g5="apart"]');if(a){a.textContent=st.apartT?'Put it back together':'Pull it apart';a.setAttribute('aria-pressed',!!st.apartT)}
+   const s=document.getElementById('g5tilt');if(s)s.value=st.tilt;api.changed()},
+  changed(){update();api.apply();readout()},
+  apply(){if(!meshes.length)return;st.apart+=(st.apartT-st.apart)*(RM?1:0.18);if(Math.abs(st.apartT-st.apart)<0.002)st.apart=st.apartT;const k=st.apart;
+   const off={[IDS.clamp]:frame().multiply(T(35*k,0,0)).multiply(Fi),[IDS.back]:frame().multiply(T(-35*k,0,0)).multiply(Fi),
+    [IDS.pod]:podM(T(70*k,0,0)).multiply(Fi),[IDS.cam]:podM(T(70*k,0,55*k)).multiply(Fi)};
+   for(const m of meshes){const G=off[m.userData.it.id];if(!G)continue;m.matrixAutoUpdate=false;
+    m.matrix.copy(G).multiply(M4().compose(m.position,m.quaternion,m.scale));m.matrixWorldNeedsUpdate=true}},
+  active(){return view==='build'&&step===1},
+  pip(){const on=api.active();fr.visible=on&&!st.apartT;const el=$('pip');el.hidden=!on;if(st.apart!==st.apartT)api.apply();if(!on)return;
+   const w=stage.clientWidth,h=stage.clientHeight,pw=Math.round(Math.min(320,w*.42)),ph=Math.round(pw/ASP);
+   el.style.width=pw+'px';el.style.height=ph+'px';const x=w-14-3-pw,y=h-62-3-ph;
+   const vis0=fr.visible;fr.visible=false;R.autoClear=false;R.setScissorTest(true);R.setViewport(x,y,pw,ph);R.setScissor(x,y,pw,ph);R.clear();R.render(S,pc);
+   R.setScissorTest(false);R.setViewport(0,0,w,h);R.autoClear=true;fr.visible=vis0}};
+ update();setTimeout(readout,0);
+ const _rs=()=>setTimeout(readout,0);api.rs=_rs;
+ return api})();
+let items=[],meshes=[],view='build',step=0,vis=new Set(),fresh=new Set(),sel=null,geoms={},drop=null;
+function stepSets(n){const v=new Set();let nw=new Set();for(let i=0;i<=n;i++){const s=STEPS[i];(s.remove||[]).forEach(x=>v.delete(x));nw=new Set(s.add);s.add.forEach(x=>v.add(x))}return [v,nw]}
+let tw=null;const fly=(p,t)=>{tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),k:0}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function nameOf(id){const p=PBY[id];if(p)return p.code+' '+p.name;const it=items.find(i=>i.id===id);return it?it.name:id}
+function renderSteps(){
+ $('steps').innerHTML=STEPS.map((s,i)=>{const adds=i===0?'':`<div class="adds">${s.add.filter(id=>PBY[id]).map(id=>`<button data-id="${esc(id)}" class="${HELD.has(id)?'held':''}">${esc(PBY[id].code)}${PBY[id].qty>1&&!HELD.has(id)?' × '+PBY[id].need:''}</button>`).join('')}</div>`;
+  return `<li class="${i<step?'done':i===step?'cur':''}"><button data-s="${i}"><span class="n">${i}</span><span class="t">${esc(s.t)}</span></button><div class="body"><p>${esc(s.c)}</p>${i===1?G5.ui():''}${adds}<div class="small">${HELD.has(s.add[0])?'<span class="chip held">Not ordered yet</span> ':''}${esc(s.f)}</div></div></li>`}).join('');
+ G5.rs();const cur=$('steps').querySelector('li.cur');if(cur&&view==='build')cur.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}
+function showStep(n){view='build';setSeg();step=Math.max(0,Math.min(STEPS.length-1,n));[vis,fresh]=stepSets(step);
+ $('stepn').textContent=`Step ${step} of ${STEPS.length-1}`;$('prev').disabled=step===0;$('next').disabled=step===STEPS.length-1;
+ $('next').textContent=step===STEPS.length-1?'Done':'Next ›';
+ renderSteps();applyVis();drop=step>0&&!RM?{t:0}:null;fly(...STEPS[step].cam)}
+function setSeg(){document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));$('stepbar').hidden=view!=='build'}
+function setView(v){if(v==='build'){showStep(step);return}view=v;setSeg();
+ vis=new Set(v==='today'?[...TODAY,'camera']:stepSets(STEPS.length-1)[0]);fresh=new Set();drop=null;applyVis();renderSteps();fly(...(v==='today'?STEPS[0].cam:STEPS[STEPS.length-1].cam))}
+function applyVis(){for(const m of meshes){const it=m.userData.it;m.visible=vis.has(it.id);const held=HELD.has(it.id);
+  m.material.transparent=held;m.material.opacity=held?0.55:1;m.material.depthWrite=!held;
+  m.material.emissive.set(it===sel?'#2b4dff':(it.emissive||'#000'));m.material.emissiveIntensity=it===sel?0.35:(it.emissive?1.1:0)}}
+function place(){const k=+$('ex').value/100;let d=0;if(drop){const e=Math.min(1,drop.t);d=(1-e)**3}
+ for(const m of meshes){const it=m.userData.it,c=m.userData.c,f=fresh.has(it.id)&&view==='build'?d:0,sy=c.s[1]<0?-1:1;
+  m.position.set(c.t[0]+it.explode[0]*(k+f*.9),c.t[1]+it.explode[1]*(k+f*.9)*sy,c.t[2]+it.explode[2]*(k+f*.9)+f*90)}
+ G5.apply()}
+function pick(it){sel=it;applyVis();const p=PBY[it.id];let h='';
+ if(p){h=`<span class="chip ${p.held?'held':'shop'}">${p.held?'Held, not ordered':'At the print shop'}</span><h3 style="margin-top:8px">${esc(p.code)} · ${esc(p.name)}</h3><dl>
+  <dt>Print</dt><dd>${p.need} needed${p.spare?` + ${p.spare} spare`:''} = ${p.qty}</dd><dt>Time</dt><dd>≈ ${p.h} h · ≈ ${p.g} g</dd><dt>On the bed</dt><dd>${esc(p.bed)} mm</dd><dt>File</dt><dd style="overflow-wrap:anywhere">${esc(p.file)}</dd>${p.note?`<dt>Note</dt><dd>${esc(p.note)}</dd>`:''}${p.held?`<dt>Waiting on</dt><dd>Spare camera-ribbon length, and where the screen ribbon plugs into the screen</dd>`:''}</dl>`}
+ else h=`<span class="chip ${it.kind==='bought'?'ok':''}" style="background:var(--bg);color:var(--mut)">${it.kind==='bought'?'Bought part':'Already on the robot'}</span><h3 style="margin-top:8px">${esc(it.name)}</h3>`;
+ $('card').innerHTML=h}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);comp&&comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+$('steps').addEventListener('input',e=>{if(e.target.id==='g5tilt'){G5.tilt=+e.target.value;G5.changed()}});
+$('steps').addEventListener('click',e=>{const g=e.target.closest('[data-g5]');if(g){G5.cmd(g.dataset.g5);return}const a=e.target.closest('[data-id]');if(a){const it=items.find(i=>i.id===a.dataset.id);if(it)pick(it);return}const b=e.target.closest('[data-s]');if(b)showStep(+b.dataset.s)});
+$('prev').onclick=()=>showStep(step-1);$('next').onclick=()=>step<STEPS.length-1?showStep(step+1):setView('final');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('ex').oninput=place;
+addEventListener('keydown',e=>{if(!$('build').classList.contains('on')||e.target.closest('input,button'))return;if(e.key==='ArrowRight')showStep(step+1);if(e.key==='ArrowLeft')showStep(step-1)});
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];tw=null});cv.addEventListener('wheel',()=>{tw=null},{passive:true});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=cv.getBoundingClientRect();
+ mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];if(hit)pick(hit.object.userData.it)});
+const b64=(s,T)=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T(u.buffer)};
+async function getJSON(url,show){const r=await fetch(url);if(!r.ok)throw new Error(url);const rd=r.body.getReader();let got=0,parts=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(show)load.textContent=`Loading the 3D parts… ${(got/1e6).toFixed(1)} MB`}
+ return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}
+let modelsReady=false;
+Promise.all([getJSON('manifest.json'),getJSON('models.json',true)]).then(([list,B])=>{items=list;
+ for(const it of list){const d=B[it.file];if(!d)continue;let geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(b64(d.p,Float32Array),3));geo.setIndex(new THREE.BufferAttribute(b64(d.i,Uint32Array),1));
+  geo=toCreasedNormals(geo,Math.PI/5);geoms[it.id]=geo;const printed=it.kind==='printed';
+  for(const c of it.copies){const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:printed?'#1d43cf':it.color,metalness:it.metal,roughness:printed?0.62:it.rough,
+   clearcoat:printed?0.15:0,clearcoatRoughness:.6,sheen:printed?0.2:0,envMapIntensity:0.55,emissive:it.emissive||'#000',emissiveIntensity:it.emissive?1.1:0,side:THREE.DoubleSide}));
+   m.scale.set(...c.s);m.userData={it,c};m.castShadow=true;m.receiveShadow=true;S.add(m);meshes.push(m)}}
+ load.remove();modelsReady=true;showStep(0);place();if($('parts').classList.contains('on'))thumbs()
+}).catch(()=>{load.textContent='Could not load the 3D parts. Reload the page to try again.'});
+R.setAnimationLoop(()=>{if(!$('build').classList.contains('on'))return;
+ if(tw){tw.k=Math.min(1,tw.k+(RM?1:0.03));const e=tw.k<.5?2*tw.k*tw.k:1-Math.pow(-2*tw.k+2,2)/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null}
+ if(drop){drop.t+=0.028;place();if(drop.t>=1){drop=null;place()}}
+ ctl.update();comp?comp.render():R.render(S,cam);G5.pip()});
+
+let thDone=false;
+const TH=window.TH;
+function thumbs(){if(thDone||!modelsReady)return;thDone=true;
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(168,144);r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;
+ const sc=new THREE.Scene();sc.environment=S.environment;const l=new THREE.DirectionalLight('#fff',2.2);l.position.set(1,-1.2,2);sc.add(l,new THREE.HemisphereLight('#fff','#889',.5));
+ const c=new THREE.PerspectiveCamera(28,168/144,1,5000);c.up.set(0,0,1);const mtl=new THREE.MeshStandardMaterial({color:'#1d43cf',roughness:.6,envMapIntensity:.6,side:THREE.DoubleSide});
+ for(const p of PARTS){const g=geoms[p.id];if(!g)continue;const m=new THREE.Mesh(g,mtl);g.computeBoundingSphere();const bs=g.boundingSphere;m.position.copy(bs.center).multiplyScalar(-1);sc.add(m);
+  const d=bs.radius/Math.sin(THREE.MathUtils.degToRad(14))*1.02;c.position.set(d*.62,-d*.62,d*.48);c.lookAt(0,0,0);r.render(sc,c);TH[p.id]=r.domElement.toDataURL('image/png');sc.remove(m)}
+ r.dispose();window.renderParts()}
+
+window.B3={onTab(t){if(t==='build')resize();if(t==='parts')thumbs()},focus(id){const si=STEPS.findIndex(s=>s.add.includes(id));showStep(si<0?STEPS.length-1:si);const it=items.find(i=>i.id===id);if(it)pick(it)}};
+window.B3.onTab((location.hash.slice(1)||'build'));
+}
+</script>
+</body></html>
