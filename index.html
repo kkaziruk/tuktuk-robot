@@ -535,17 +535,16 @@ dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-w
 
 <section class="stop" data-n="Demo day" data-d="15 Dec" data-l="8" data-mat="1" data-sign="END">
  <div class="col">
-  <span class="m">Tuesday 15 December, 4:15 PM · E720 Corbett Family Hall</span>
+  <span class="m">Tuesday 15 December · E720 Corbett Family Hall</span>
   <h2>Final demonstration</h2>
-  <table>
-   <tr><th>Station</th><th class="n">Points</th><th class="n">Result</th></tr>
-   <tr><td>Build</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
-   <tr><td>Manual</td><td class="n">40</td><td class="n"><span class="pend"></span></td></tr>
-   <tr><td>Lane and endpoint</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
-   <tr><td>Intersections</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
-   <tr><td>Full course</td><td class="n">80</td><td class="n"><span class="pend"></span></td></tr>
-  </table>
-  <p class="note" style="margin-top:1rem">Results will be added after the run. Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
+  <p>Judged at the manual, lane, intersection and full-course stations on carpet. From the run logs:</p>
+  <ul class="rows">
+   <li><b>CAL</b><span><strong>Calibration failures traced to camera tilt, not lighting.</strong> A good calibration needs the floor to end just below the middle of the image. X was changed to start on the saved calibration even when a new one fails.</span></li>
+   <li><b>Lane</b><span><strong>Offset starts recentred on both sides</strong> once the robot was started without recalibrating before each start (runs at 17:33 and 17:34). The end-mat roll-on was lengthened from 0.9 to 1.5 m.</span></li>
+   <li><b>Junct.</b><span><strong>Sign readings flipped between nearby boards</strong> in replays of the room, so each junction action was confirmed with one D-pad tap. Measured turns: left 91°, right 89°.</span></li>
+   <li><b>Open</b><span><strong>Not resolved on the day:</strong> the lane was lost on the far side of some junctions, the Pi restarted three times (cause not established), and some pad taps did not register.</span></li>
+  </ul>
+  <p class="note" style="margin-top:1rem">Official scores will be added when they are published. Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
  </div>
 </section>
 
