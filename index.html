@@ -195,20 +195,21 @@ dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-w
 .seg button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #labs{margin-left:auto;color:var(--ink2)}
 .scores{margin-top:1.3rem}
-.ask{font-family:var(--disp);font-size:2rem;line-height:1.05;margin:0 0 1rem}
-#sform label{display:grid;grid-template-columns:1fr 5.2rem 3rem;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--hair)}
+.ask{font-family:var(--disp);font-size:1.8rem;line-height:1.05;margin:0 0 .7rem}
+#sform label{display:grid;grid-template-columns:1fr 5.2rem 3rem;align-items:center;gap:.6rem;padding:.2rem 0;border-bottom:1px solid var(--hair)}
 #sform label span{font-size:1.2rem}
-#sform input{font:inherit;font-family:var(--mono);font-size:1.15rem;text-align:right;width:100%;box-sizing:border-box;padding:.35rem .5rem;border:1px solid var(--ink3);background:#fff;min-height:40px}
+#sform input{font:inherit;font-family:var(--mono);font-size:1.15rem;text-align:right;width:100%;box-sizing:border-box;padding:.25rem .5rem;border:1px solid var(--ink3);background:#fff;min-height:36px}
 #sform input:focus{outline:2px solid #2a3bff;border-color:transparent}
 #sform i,.tot i{font-style:normal;font-family:var(--mono);font-size:.9rem;color:var(--ink3)}
 .tot{display:grid;grid-template-columns:1fr 5.2rem 3rem;gap:.6rem;align-items:baseline;padding:.7rem 0 .4rem}
 .tot span{font-size:1.25rem;font-weight:600}.tot b{font-family:var(--mono);font-size:1.6rem;text-align:right;font-weight:500}
 .sbar{height:.4rem;background:rgba(0,0,0,.08)}.sbar u{display:block;height:100%;width:0;background:#f2c230;transition:width .3s}
-.sbtn{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0 .5rem}
+.sbtn{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0 .3rem}
 .sbtn button,.sbtn a{font-family:var(--mono);font-size:.9rem;padding:.6rem 1rem;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;border:1px solid var(--ink)}
 .sbtn button{background:var(--ink);color:var(--paper)}
 .ghost{background:none;color:var(--ink)}.ghost:hover{background:rgba(0,0,0,.06)}
 .ghost.dis{opacity:.4;pointer-events:none}
+.xmas{font-family:var(--disp);font-size:2.8rem;line-height:1;margin:.9rem 0 0;padding-top:.8rem;border-top:1px solid var(--hair);color:#b3261e}
 </style>
 </head>
 <body>
@@ -617,11 +618,12 @@ dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-w
     <label><span>Full course</span><input inputmode="decimal" name="course" data-max="80" placeholder="–"><i>/ 80</i></label>
     <div class="tot"><span>Total</span><b id="stot">–</b><i>/ 360</i></div>
     <div class="sbar"><u id="sbar"></u></div>
-    <div class="sbtn"><button type="submit">Save scores</button><a id="smail" class="ghost" href="#">Draft an email with these scores</a></div>
+    <div class="sbtn"><button type="submit">Save scores</button></div>
     <p class="note" id="snote">Scores are saved in this browser only.</p>
    </form>
   </div>
-  <p class="note" style="margin-top:1rem">Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
+  <p class="note" style="margin-top:.8rem;font-size:.98rem">Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
+  <p class="xmas">Merry Christmas.</p>
  </div>
 </section>
 
@@ -836,15 +838,39 @@ function milestone(x,k,label){
  <text x="0" y="-48" text-anchor="middle" class="msn" font-size="${num.length>2?30:44}" fill="#1d1e24">${num}</text>
  <rect x="-44" y="-12" width="88" height="12" fill="#e4dfd2"/></g>`;
 }
+function starLantern(x,y,r,col){
+ let pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;pts.push(f1(x+Math.cos(a)*rr)+' '+f1(y+Math.sin(a)*rr));}
+ let s=`<line x1="${x}" y1="${f1(y-r-40)}" x2="${x}" y2="${f1(y-r)}" stroke="#2a2a2a" stroke-width="2"/>`;
+ s+=`<polygon points="${pts.join(' ')}" fill="${col}" stroke="rgba(0,0,0,.25)" stroke-width="2"/><circle class="glow" cx="${x}" cy="${y}" r="${f1(r*.28)}" fill="#fff3b0" opacity=".85"/>`;
+ for(let j=0;j<3;j++)s+=`<path d="M${f1(x-8+j*8)} ${f1(y+r*.5)} q${j%2?4:-4} 30 0 ${f1(r*.9)}" stroke="${col}" stroke-width="3" fill="none"/>`;
+ return s;
+}
+function xmasTree(x,y,h){
+ let s=`<rect x="${f1(x-10)}" y="${f1(y-24)}" width="20" height="24" fill="#6b4226"/>`;
+ for(let i=0;i<4;i++){const w=h*(.5-i*.1),ty=y-24-i*h*.2;s+=`<path d="M${f1(x-w)} ${f1(ty)} L${x} ${f1(ty-h*.36)} L${f1(x+w)} ${f1(ty)}Z" fill="${i%2?'#1f6b3a':'#185a30'}"/>`;}
+ const cols=['#c8312b','#f2c230','#2f6fd0','#ffffff'];
+ for(let i=0;i<14;i++){const t=(i*37%100)/100,yy=y-40-t*h*.8,ww=h*.42*(1-t)*.9,xx=x+((i*53%100)/50-1)*ww;s+=`<circle class="glow" cx="${f1(xx)}" cy="${f1(yy)}" r="6" fill="${cols[i%4]}"/>`;}
+ const ty=y-24-3*h*.2-h*.36;let pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?9:22;pts.push(f1(x+Math.cos(a)*rr)+' '+f1(ty+Math.sin(a)*rr));}
+ return s+`<polygon points="${pts.join(' ')}" fill="#f2c230"/>`;
+}
 function finishGate(x){
- let s=`<g transform="translate(${x} 0)">`;
- s+=`<rect x="-330" y="240" width="34" height="${KERB-240}" fill="#c8312b"/><rect x="300" y="240" width="34" height="${GROUND-240}" fill="#c8312b"/>`;
- s+=`<path d="M-340 240 Q0 170 344 240 L344 300 Q0 230 -340 300Z" fill="#f2c230"/>`;
- s+=`<path id="arcT" d="M-300 266 Q0 200 300 266" fill="none"/><text class="sgn" font-size="30" fill="#7a1410"><textPath href="#arcT" startOffset="50%" text-anchor="middle">FINAL DEMO · E720 · 15 DEC</textPath></text>`;
+ let s=`<g transform="translate(${x} 0)"><defs><pattern id="candy" width="34" height="40" patternUnits="userSpaceOnUse" patternTransform="skewY(-35)"><rect width="34" height="40" fill="#fbf8f0"/><rect width="34" height="20" fill="#c8312b"/></pattern></defs>`;
+ s+=`<rect x="-330" y="240" width="34" height="${KERB-240}" fill="url(#candy)"/><rect x="300" y="240" width="34" height="${GROUND-240}" fill="url(#candy)"/>`;
+ s+=`<path d="M-340 240 Q0 170 344 240 L344 300 Q0 230 -340 300Z" fill="#1f6b3a"/>`;
+ s+=`<path id="arcT" d="M-300 266 Q0 200 300 266" fill="none"/><text class="sgn" font-size="30" fill="#f6e7b0"><textPath href="#arcT" startOffset="50%" text-anchor="middle">MERRY CHRISTMAS</textPath></text>`;
+ // pine garland along the arch, with baubles hanging from it
  for(let i=0;i<34;i++){const gx=-320+i*20,gy=300-Math.sin((i/33)*Math.PI)*60;
-  s+=`<circle cx="${gx}" cy="${f1(gy+6)}" r="8" fill="${i%2?'#f08c2e':'#f2c230'}"/>`;
-  if(i%3===0){for(let j=1;j<6;j++)s+=`<circle cx="${gx}" cy="${f1(gy+6+j*13)}" r="6.5" fill="${j%2?'#f08c2e':'#f6b93b'}"/>`;}}
- for(let i=0;i<26;i++){const lx=-300+i*24;s+=`<circle class="glow" cx="${lx}" cy="${f1(330-Math.sin((i/25)*Math.PI)*50)}" r="5" fill="#fff3b0"/>`;}
+  s+=`<circle cx="${gx}" cy="${f1(gy+6)}" r="11" fill="${i%2?'#1f6b3a':'#2c7d45'}"/>`;
+  if(i%4===1){const L=24+(i*13%30);s+=`<line x1="${gx}" y1="${f1(gy+10)}" x2="${gx}" y2="${f1(gy+10+L)}" stroke="#c9a24a" stroke-width="2"/><circle cx="${gx}" cy="${f1(gy+20+L)}" r="10" fill="${['#c8312b','#f2c230','#2f6fd0','#c0c4c8'][i%4===1?(i>>2)%4:0]}"/><circle cx="${gx-3}" cy="${f1(gy+17+L)}" r="3" fill="#fff" opacity=".6"/>`;}}
+ // coloured string lights
+ const lc=['#ff5a4e','#ffd34d','#5fd17a','#6aa8ff'];
+ for(let i=0;i<26;i++){const lx=-300+i*24;s+=`<circle class="glow" cx="${lx}" cy="${f1(338-Math.sin((i/25)*Math.PI)*50)}" r="5.5" fill="${lc[i%4]}"/>`;}
+ // star on top of the arch
+ let pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?14:34;pts.push(f1(2+Math.cos(a)*rr)+' '+f1(172+Math.sin(a)*rr));}
+ s+=`<polygon points="${pts.join(' ')}" fill="#f2c230" stroke="#c98a1e" stroke-width="2"/>`;
+ // paper star lanterns, as hung outside homes in Mumbai at Christmas
+ s+=starLantern(-200,120,30,'#c8312b')+starLantern(230,110,34,'#1f8a4c')+starLantern(470,150,40,'#f2c230');
+ s+=xmasTree(640,KERB+4,230);
  s+='</g>';return s;
 }
 
@@ -1187,8 +1213,6 @@ if(form){
   $('stot').textContent=any?(Math.round(tot*10)/10)+'':'–';$('sbar').style.width=(tot/360*100)+'%';
   $('stot').title=any?(Math.round(tot/360*1000)/10)+'%':'';
   const body=['Final demo scores for the tuk-tuk robot (15 December 2026):','',...ins.map((i,k)=>`${names[i.name]}: ${v[k]===null?'-':v[k]} / ${i.dataset.max}`),'',`Total: ${Math.round(tot*10)/10} / 360 (${Math.round(tot/360*1000)/10}%)`,'','Project site: '+location.href.split('#')[0]].join('\n');
-  $('smail').href='mailto:?subject='+encodeURIComponent('Tuk-tuk robot: final demo scores')+'&body='+encodeURIComponent(body);
-  $('smail').classList.toggle('dis',!any);
   form.classList.toggle('done',v.every(n=>n!==null));
   $('snote').textContent=v.every(n=>n!==null)?`Total ${Math.round(tot*10)/10} of 360, ${Math.round(tot/360*1000)/10}%. Saved in this browser only.`:'Scores are saved in this browser only.';}
  ins.forEach(i=>{i.addEventListener('input',update);i.addEventListener('blur',()=>{const n=parseFloat(i.value);if(!isNaN(n))i.value=clamp(n,0,+i.dataset.max)})});
