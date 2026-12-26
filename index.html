@@ -195,20 +195,12 @@ dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-w
 .seg button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #labs{margin-left:auto;color:var(--ink2)}
 .scores{margin-top:1.3rem}
-.ask{font-family:var(--disp);font-size:1.8rem;line-height:1.05;margin:0 0 .7rem}
-#sform label{display:grid;grid-template-columns:1fr 5.2rem 3rem;align-items:center;gap:.6rem;padding:.2rem 0;border-bottom:1px solid var(--hair)}
-#sform label span{font-size:1.2rem}
-#sform input{font:inherit;font-family:var(--mono);font-size:1.15rem;text-align:right;width:100%;box-sizing:border-box;padding:.25rem .5rem;border:1px solid var(--ink3);background:#fff;min-height:36px}
-#sform input:focus{outline:2px solid #2a3bff;border-color:transparent}
-#sform i,.tot i{font-style:normal;font-family:var(--mono);font-size:.9rem;color:var(--ink3)}
-.tot{display:grid;grid-template-columns:1fr 5.2rem 3rem;gap:.6rem;align-items:baseline;padding:.7rem 0 .4rem}
+.scores i{font-style:normal;font-family:var(--mono);font-size:.9rem;color:var(--ink3)}
+.tot{display:grid;grid-template-columns:1fr auto auto;gap:.5rem;align-items:baseline;padding:.7rem 0 .4rem}
 .tot span{font-size:1.25rem;font-weight:600}.tot b{font-family:var(--mono);font-size:1.6rem;text-align:right;font-weight:500}
-.sbar{height:.4rem;background:rgba(0,0,0,.08)}.sbar u{display:block;height:100%;width:0;background:#f2c230;transition:width .3s}
-.sbtn{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0 .3rem}
-.sbtn button,.sbtn a{font-family:var(--mono);font-size:.9rem;padding:.6rem 1rem;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;border:1px solid var(--ink)}
-.sbtn button{background:var(--ink);color:var(--paper)}
-.ghost{background:none;color:var(--ink)}.ghost:hover{background:rgba(0,0,0,.06)}
-.ghost.dis{opacity:.4;pointer-events:none}
+.sbar{height:.4rem;background:rgba(0,0,0,.08)}.sbar u{display:block;height:100%;background:#f2c230}
+.scores dl{margin:.7rem 0 0}.scores dl div{display:grid;grid-template-columns:1fr auto;gap:.8rem;align-items:baseline;padding:.45rem 0;border-bottom:1px solid var(--hair)}
+.scores dt{font-size:1.15rem;line-height:1.25}.scores dd{margin:0;font-family:var(--mono);font-size:1.15rem;white-space:nowrap}.scores dd i{margin-left:.5rem}
 #xm{opacity:0;transition:opacity 1.2s}html.xmasOn #xm{opacity:1}
 .tw{animation:tw 1.7s ease-in-out infinite}
 @keyframes tw{0%,100%{fill-opacity:1;filter:brightness(1.25)}50%{fill-opacity:.45;filter:brightness(.8)}}
@@ -666,20 +658,16 @@ html.xmasOn #tuk{filter:brightness(1.12) saturate(1.2)}
 <section class="stop" data-n="Demo day" data-d="15 Dec" data-l="8" data-mat="1" data-sign="END">
  <div class="col">
   <span class="m">Tuesday 15 December · E720 Corbett Family Hall</span>
-  <h2>Merry Christmas Prof.&nbsp;McLaughlin!</h2>
+  <h2>Merry Christmas!</h2>
   <div class="scores" id="scores">
-   <p class="ask">Feel free to enter the scores.</p>
-   <form id="sform">
-    <label><span>Build</span><input inputmode="decimal" name="build" data-max="80" placeholder="–"><i>/ 80</i></label>
-    <label><span>Manual</span><input inputmode="decimal" name="manual" data-max="40" placeholder="–"><i>/ 40</i></label>
-    <label><span>Lane and endpoint</span><input inputmode="decimal" name="lane" data-max="80" placeholder="–"><i>/ 80</i></label>
-    <label><span>Intersections</span><input inputmode="decimal" name="inter" data-max="80" placeholder="–"><i>/ 80</i></label>
-    <label><span>Full course</span><input inputmode="decimal" name="course" data-max="80" placeholder="–"><i>/ 80</i></label>
-    <div class="tot"><span>Total</span><b id="stot">–</b><i>/ 360</i></div>
-    <div class="sbar"><u id="sbar"></u></div>
-    <div class="sbtn"><button type="submit">Save scores</button></div>
-    <p class="note" id="snote">Scores are saved in this browser only.</p>
-   </form>
+   <div class="tot"><span>Final demonstration</span><b>36.7</b><i>/ 40</i></div>
+   <div class="sbar"><u style="width:91.75%"></u></div>
+   <dl>
+    <div><dt>Quiz 1: printed parts</dt><dd>92<i>/ 100</i></dd></div>
+    <div><dt>Quiz 2: manual driving and lane centring</dt><dd>87.5<i>/ 100</i></dd></div>
+    <div><dt>Quiz 3: signs and intersections</dt><dd>96<i>/ 100</i></dd></div>
+    <div><dt>Quiz 4: end of course and sign turns</dt><dd>94<i>/ 100</i></dd></div>
+   </dl>
   </div>
   <p class="note" style="margin-top:.8rem;font-size:.98rem">Claude, ChatGPT and Fable were used for code, review and documentation, and every design decision was mine. The audio uses public-domain songs and CC0 effects.</p>
  </div>
@@ -1262,26 +1250,9 @@ if(cv){
  reset();draw();requestAnimationFrame(loop);
 }
 
-/* ---------- 4. final scores, entered by the professor ---------- */
-const form=$('sform');
-if(form){
- const KEY='tuktuk-final-scores',ins=[...form.querySelectorAll('input')],names={build:'Build',manual:'Manual',lane:'Lane and endpoint',inter:'Intersections',course:'Full course'};
- const read=()=>ins.map(i=>{const v=parseFloat(i.value);return isNaN(v)?null:clamp(v,0,+i.dataset.max)});
- function update(){const v=read(),any=v.some(n=>n!==null),tot=v.reduce((a,n)=>a+(n||0),0);
-  $('stot').textContent=any?(Math.round(tot*10)/10)+'':'–';$('sbar').style.width=(tot/360*100)+'%';
-  $('stot').title=any?(Math.round(tot/360*1000)/10)+'%':'';
-  const body=['Final demo scores for the tuk-tuk robot (15 December 2026):','',...ins.map((i,k)=>`${names[i.name]}: ${v[k]===null?'-':v[k]} / ${i.dataset.max}`),'',`Total: ${Math.round(tot*10)/10} / 360 (${Math.round(tot/360*1000)/10}%)`,'','Project site: '+location.href.split('#')[0]].join('\n');
-  form.classList.toggle('done',v.every(n=>n!==null));
-  $('snote').textContent=v.every(n=>n!==null)?`Total ${Math.round(tot*10)/10} of 360, ${Math.round(tot/360*1000)/10}%. Saved in this browser only.`:'Scores are saved in this browser only.';}
- ins.forEach(i=>{i.addEventListener('input',update);i.addEventListener('blur',()=>{const n=parseFloat(i.value);if(!isNaN(n))i.value=clamp(n,0,+i.dataset.max)})});
- form.addEventListener('submit',e=>{e.preventDefault();try{localStorage.setItem(KEY,JSON.stringify(read()))}catch(_){}
-  update();form.querySelector('[type=submit]').textContent='Saved ✓';setTimeout(()=>form.querySelector('[type=submit]').textContent='Save scores',1600)});
- try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)ins.forEach((i,k)=>{if(s[k]!==null&&s[k]!==undefined)i.value=s[k]})}catch(_){}
- update();
-}
 }
 
-/* ---------- 5. Christmas at the last stop: snow and fireworks ---------- */
+/* ---------- 4. Christmas at the last stop: snow and fireworks ---------- */
 {
  const cv=document.getElementById('snowc');
  if(cv){
