@@ -2,7 +2,7 @@
 
 # Tuk-tuk
 
-An autonomous auto-rickshaw. It follows a lane, reads intersection signs, turns, says out loud what it is doing, and stops at the end of the course.
+A self-driving auto-rickshaw. It follows a lane, reads intersection signs, turns, and says out loud what it is doing.
 
 [![The showcase site](thumb.jpg)](https://kkaziruk.github.io/tuktuk-robot/)
 
@@ -32,8 +32,17 @@ The main lesson was to measure the environment before tuning the code. Five minu
 
 Every change ran through a simulator with a 90-case fault matrix: shoves of 15 to 55 cm in both directions, drops in lighting, camera and IMU faults, and hidden signs. A case passes only if the robot recovers or announces that it is stopping.
 
+| Check | Result | Where |
+|---|---|---|
+| Full course runs | 9 of 9 | simulator |
+| Fault cases | 88 of 90 | simulator |
+| Sign recognition | 230 of 240 test images, none mistaken for another sign | recorded images |
+| Drift, driving straight for 20 s | under 2 degrees | real robot |
+
+**The final demo, 15 December.** The robot drove the whole course: lane following, signs and intersections. It was not hands-off. A person helped the turns with a single button press, the Raspberry Pi restarted once, and some fixes were made live.
+
 ## Credits
 
-Claude wrote and tested code, and ChatGPT reviewed it. The design decisions, the build and the measurements on the real robot are Zack's. The code structure follows ideas from [Donkeycar](https://www.donkeycar.com) and [Duckietown](https://duckietown.com). Audio is public-domain songs and CC0 effects from Freesound and Wikimedia Commons.
+The build, the wiring, the design decisions and the measurements on the real robot are Zack's. Claude wrote the autonomy code and the simulator under Zack's direction, and ChatGPT reviewed it. The motor, IMU, display and controller drivers came from Prof. McLaughlin's course. The code structure follows ideas from [Donkeycar](https://www.donkeycar.com) and [Duckietown](https://duckietown.com). Audio is public-domain songs and CC0 effects from Freesound and Wikimedia Commons.
 
 This repository holds the two websites. Open `index.html` through a web server to run them locally.
