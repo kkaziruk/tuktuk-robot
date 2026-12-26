@@ -193,6 +193,8 @@ dialog p{color:#ddd8cd;font-size:16px;text-align:center;margin:12px auto 0;max-w
 .seg button,.labft button{border:0;background:none;padding:.35rem .7rem;cursor:pointer;font-family:var(--mono);font-size:.85rem;min-height:36px}
 .labft button{border:1px solid var(--ink)}
 .seg button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#gh{margin-left:auto;margin-right:.6rem;pointer-events:auto;background:rgba(251,248,240,.92);border:1px solid var(--hair);border-radius:2rem;padding:.45rem 1rem;color:var(--ink2);text-decoration:none}#gh:hover{text-decoration:underline}
+@media(max-width:700px){#gh{display:none}}
 #labs{margin-left:auto;color:var(--ink2)}
 .scores{margin-top:1.3rem}
 .scores i{font-style:normal;font-family:var(--mono);font-size:.9rem;color:var(--ink3)}
@@ -446,7 +448,7 @@ html.xmasOn #tuk{filter:brightness(1.12) saturate(1.2)}
  <div id="vign"></div>
 </div>
 
-<header id="bar"><b>Tuk-tuk</b><button id="count" class="m" aria-haspopup="true" aria-controls="menu"></button></header>
+<header id="bar"><b>Tuk-tuk</b><a id="gh" class="m" href="https://github.com/kkaziruk/tuktuk-robot">GitHub</a><button id="count" class="m" aria-haspopup="true" aria-controls="menu"></button></header>
 <div id="prog"></div>
 <nav id="menu" aria-label="Stops"></nav>
 
@@ -458,7 +460,7 @@ html.xmasOn #tuk{filter:brightness(1.12) saturate(1.2)}
   <p class="m">Robotics Studio · University of Notre Dame · Fall 2026</p>
   <h1>Tuk-tuk</h1>
   <p class="lead">An autonomous auto-rickshaw. It follows a lane, reads intersection signs, turns, reports where it is, and stops at the end of the course.</p>
-  <p class="by">Kaza-Zack Kazirukanyo, September to December 2026.</p>
+  <p class="by">Kaza-Zack Kazirukanyo, September to December 2026. <a href="https://github.com/kkaziruk/tuktuk-robot" style="color:inherit;pointer-events:auto">GitHub</a></p>
   <p class="hint"><i></i>Scroll to drive. Each stop is one stage of the build.</p>
  </div>
 </section>
