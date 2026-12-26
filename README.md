@@ -1,3 +1,5 @@
+![Tuk-tuk, a self-driving auto-rickshaw that says what it is doing](img/header.png)
+
 # Tuk-tuk
 
 An autonomous auto-rickshaw. It follows a lane, reads intersection signs, turns, says out loud what it is doing, and stops at the end of the course.
