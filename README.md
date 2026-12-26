@@ -1,12 +1,12 @@
-![Tuk-tuk: follows a lane, reads signs, and recovers when it is pushed off the road](img/header.png)
+![Tuk-tuk: self-driving, with lane following, sign reading and recovery](img/header.png)
 
 # Tuk-tuk
 
-A self-driving auto-rickshaw. It has to pick out the road with one camera against grass, shade and patterned carpet, read intersection signs, turn by its own sense of heading, and find its way back when it is knocked off course. It says out loud what it is doing.
+A self-driving auto-rickshaw. It has to pick out the road with one camera against grass, shade and patterned carpet, read intersection signs, turn using IMU heading, and recover when it is pushed off course. It announces each action through its speakers.
 
 [![The showcase site](thumb.jpg)](https://kkaziruk.github.io/tuktuk-robot/)
 
-**[Drive through the build](https://kkaziruk.github.io/tuktuk-robot/)** · **[Build book](https://kkaziruk.github.io/tuktuk-robot/build-book/)**: 3D parts, print order and a code simulator
+**[Project site](https://kkaziruk.github.io/tuktuk-robot/)** · **[Build book](https://kkaziruk.github.io/tuktuk-robot/build-book/)**: 3D parts, print order and a code simulator
 
 Built by Kaza-Zack Kazirukanyo for Robotics Studio at the University of Notre Dame, September to December 2026.
 
@@ -22,11 +22,11 @@ Raspberry Pi 5, front camera on a mast, side camera, BNO055 IMU, Sabertooth moto
 
 **Finding the road.** Brightness alone cannot separate road from its surroundings. Road measured 55 to 72 and sunlit grass about 140, but shaded grass fell to between 102 and 124, and the patterned carpet on the final course passed as road over 80 to 90% of its area. The detector was chosen by comparing three on the same live frames, and it learns what the floor looks like during calibration.
 
-**Getting back on it.** The robot remembers which side it last saw the road on and searches that way first. The sign of the last steering command is not enough, because it also carries a constant correction for drift. Every recovery is tested in both directions.
+**Recovery.** The robot remembers which side it last saw the road on and searches that way first. The sign of the last steering command is not enough, because it also carries a constant correction for drift. Every recovery is tested in both directions.
 
-**Keeping one hand on the wheel.** Perception, location, turns, signs, display and audio are separate parts, and a single controller is allowed to write to the motors.
+**One controller.** Perception, location, turns, signs, display and audio are separate parts, and a single controller is allowed to write to the motors.
 
-**Tuning from measurements.** Thresholds come from readings taken on the real course. Five minutes on a real road produced more useful data than any round of simulation.
+**Tuning from measurements.** Thresholds come from readings taken on the real course.
 
 ## Testing
 
