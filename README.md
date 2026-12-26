@@ -1,8 +1,8 @@
-![Tuk-tuk: self-driving, with lane following, sign reading and recovery](img/header.png)
+![Tuk-tuk: follows a lane, reads signs, and tells you what it's doing](img/header.png)
 
 # Tuk-tuk
 
-A self-driving auto-rickshaw. It has to pick out the road with one camera against grass, shade and patterned carpet, read intersection signs, turn using IMU heading, and recover when it is pushed off course. It announces each action through its speakers.
+This is my autonomous auto rickshaw. It follows a lane, reads the signs at intersections, and tells you out loud what it's doing.
 
 [![The showcase site](thumb.jpg)](https://kkaziruk.github.io/tuktuk-robot/)
 
