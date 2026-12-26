@@ -1,12 +1,12 @@
-![Tuk-tuk: follows a lane, reads signs, and tells you what it's doing](img/header.png)
+[![Tuk-tuk: follows a lane, reads signs, and tells you what it's doing](img/header.png)](https://kkaziruk.github.io/tuktuk-robot/)
 
 # Tuk-tuk
+
+**[Project site](https://kkaziruk.github.io/tuktuk-robot/)** · **[Build book](https://kkaziruk.github.io/tuktuk-robot/build-book/)**: 3D parts, print order and a code simulator
 
 This is my autonomous auto rickshaw. It follows a lane, reads the signs at intersections, and tells you out loud what it's doing.
 
 [![The showcase site](thumb.jpg)](https://kkaziruk.github.io/tuktuk-robot/)
-
-**[Project site](https://kkaziruk.github.io/tuktuk-robot/)** · **[Build book](https://kkaziruk.github.io/tuktuk-robot/build-book/)**: 3D parts, print order and a code simulator
 
 Built by Kaza-Zack Kazirukanyo for Robotics Studio at the University of Notre Dame, September to December 2026.
 
