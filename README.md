@@ -1,32 +1,32 @@
-![Tuk-tuk, a self-driving auto-rickshaw that says what it is doing](img/header.png)
+![Tuk-tuk: follows a lane, reads signs, and recovers when it is pushed off the road](img/header.png)
 
 # Tuk-tuk
 
-A self-driving auto-rickshaw. It follows a lane, reads intersection signs, turns, and says out loud what it is doing.
+A self-driving auto-rickshaw. It has to pick out the road with one camera against grass, shade and patterned carpet, read intersection signs, turn by its own sense of heading, and find its way back when it is knocked off course. It says out loud what it is doing.
 
 [![The showcase site](thumb.jpg)](https://kkaziruk.github.io/tuktuk-robot/)
 
 **[Drive through the build](https://kkaziruk.github.io/tuktuk-robot/)** · **[Build book](https://kkaziruk.github.io/tuktuk-robot/build-book/)**: 3D parts, print order and a code simulator
 
-Built by Zack Kazirukanyo for Robotics Studio at the University of Notre Dame, September to December 2026.
+Built by Kaza-Zack Kazirukanyo for Robotics Studio at the University of Notre Dame, September to December 2026.
 
-## Hardware
+## Inside the build
 
-<img src="img/topdown.jpg" alt="The robot from above at an intersection on the course" width="420">
+![The build model pulled apart, with its main parts labelled](img/exploded.jpg)
 
 Raspberry Pi 5, front camera on a mast, side camera, BNO055 IMU, Sabertooth motor controller, 7 inch display, LiFePO4 battery. The body is about 90 printed parts, in small modules that join to each other and fit a 317 mm bed. The battery sits forward and low, because putting it under the rear seat, as in a real auto-rickshaw, would have made the robot less stable.
 
-## What went wrong, and what fixed it
+## How it drives
 
-**It recovered in one direction only.** Pushed left, the robot found the lane again. Pushed right, it stopped. The search direction came from the sign of the last steering command, and that command carried a constant correction for drift. After a push to the right it searched the wrong way. The robot now remembers which side it last saw the road on, and every recovery is tested in both directions.
+<img src="img/topdown.jpg" alt="The robot from above at an intersection on the course" width="420">
 
-**Shaded grass looked like road.** The first road rule used brightness alone. Road measured 55 to 72 and sunlit grass about 140, but shaded grass fell to between 102 and 124, under the threshold. Three detectors were then compared on the same live frames before one was chosen.
+**Finding the road.** Brightness alone cannot separate road from its surroundings. Road measured 55 to 72 and sunlit grass about 140, but shaded grass fell to between 102 and 124, and the patterned carpet on the final course passed as road over 80 to 90% of its area. The detector was chosen by comparing three on the same live frames, and it learns what the floor looks like during calibration.
 
-**So did the carpet.** The final course was on patterned carpet, and the road rule marked 80 to 90% of it as road. The fix learns what the carpet looks like during calibration.
+**Getting back on it.** The robot remembers which side it last saw the road on and searches that way first. The sign of the last steering command is not enough, because it also carries a constant correction for drift. Every recovery is tested in both directions.
 
-**One class made every decision.** The code was rebuilt as separate parts for perception, location, turns, signs, display and audio, with a single controller allowed to write to the motors.
+**Keeping one hand on the wheel.** Perception, location, turns, signs, display and audio are separate parts, and a single controller is allowed to write to the motors.
 
-The main lesson was to measure the environment before tuning the code. Five minutes on a real road produced more useful data than any round of simulation.
+**Tuning from measurements.** Thresholds come from readings taken on the real course. Five minutes on a real road produced more useful data than any round of simulation.
 
 ## Testing
 
@@ -43,6 +43,6 @@ Every change ran through a simulator with a 90-case fault matrix: shoves of 15 t
 
 ## Credits
 
-The build, the wiring, the design decisions and the measurements on the real robot are Zack's. Claude wrote the autonomy code and the simulator under Zack's direction, and ChatGPT reviewed it. The motor, IMU, display and controller drivers came from Prof. McLaughlin's course. The code structure follows ideas from [Donkeycar](https://www.donkeycar.com) and [Duckietown](https://duckietown.com). Audio is public-domain songs and CC0 effects from Freesound and Wikimedia Commons.
+The motor, IMU, display and controller drivers came from Prof. McLaughlin's course. The code structure follows ideas from [Donkeycar](https://www.donkeycar.com) and [Duckietown](https://duckietown.com). Audio is public-domain songs and CC0 effects from Freesound and Wikimedia Commons.
 
 This repository holds the two websites. Open `index.html` through a web server to run them locally.
