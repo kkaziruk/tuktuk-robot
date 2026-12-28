@@ -39,8 +39,6 @@ Every change ran through a simulator with a 90-case fault matrix: shoves of 15 t
 | Sign recognition | 230 of 240 test images, none mistaken for another sign | recorded images |
 | Drift, driving straight for 20 s | under 2 degrees | real robot |
 
-**The final demo, 15 December.** The robot drove the whole course: lane following, signs and intersections. It was not hands-off. A person helped the turns with a single button press, the Raspberry Pi restarted once, and some fixes were made live.
-
 ## Credits
 
 The motor, IMU, display and controller drivers came from Prof. McLaughlin's course. The code structure follows ideas from [Donkeycar](https://www.donkeycar.com) and [Duckietown](https://duckietown.com). Audio is public-domain songs and CC0 effects from Freesound and Wikimedia Commons.
